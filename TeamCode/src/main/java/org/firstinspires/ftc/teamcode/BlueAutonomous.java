@@ -14,7 +14,7 @@ import org.firstinspires.ftc.teamcode.RobotHdw.RobotHdw;
 import org.firstinspires.ftc.teamcode.RobotHdw.TubeOfDespairSubsystem;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.pedro.PathsRed;
-import org.firstinspires.ftc.teamcode.pedro.Pathsblue;
+import org.firstinspires.ftc.teamcode.pedro.PathsBlue;
 
 /**
  * RedAutonomous (Biobuzz Season Autonomous Program)
@@ -28,7 +28,7 @@ import org.firstinspires.ftc.teamcode.pedro.Pathsblue;
  * 6. Follow curved path to park.
  */
 @Autonomous(name = "Blue Alliance Autonomous", group = "Autonomous")
-public class RedAutonomous extends LinearOpMode {
+public class BlueAutonomous extends LinearOpMode {
 
     // Robot hardware and subsystems
     RobotHdw robot = new RobotHdw();
@@ -46,7 +46,7 @@ public class RedAutonomous extends LinearOpMode {
         // --- STEP 1: INITIALIZATION PHASE ---
         robot.init(hardwareMap);
         follower = Constants.create(hardwareMap);
-        pathsblue = new Pathsblue();
+        pathsblue = new PathsBlue();
 
         robotAimSubsystem = new RobotAimSubsystem(robot, null);
         launcherSubsystem = new LauncherSubsystem(hardwareMap, null, robotAimSubsystem, follower);
@@ -55,7 +55,7 @@ public class RedAutonomous extends LinearOpMode {
         intakeSubsystem = new IntakeSubsystem(robot);
 
         // Set starting robot pose from Pathsblue
-        follower.setPose(pathblue.start);
+        follower.setPose(pathsblue.start);
 
         telemetry.addData("Status", "Red Autonomous Initialized. Ready for START.");
         telemetry.addData("Start Pose", "X: %.1f, Y: %.1f, Heading: %.1f deg",
