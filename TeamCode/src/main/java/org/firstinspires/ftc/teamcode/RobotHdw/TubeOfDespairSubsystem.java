@@ -28,16 +28,20 @@ public class TubeOfDespairSubsystem {
     private final ColorSensorSubsystem colorSensorSubsystem;
 
     // --- Configurable Starting Position Offset ---
-    public static double STARTING_OFFSET = 0.00; // Baseline offset for physical alignment
+    public static double STARTING_OFFSET = 0.015; // Baseline offset for physical alignment
 
     // --- 5-Turn Servo Pocket Step (90° = 0.05 on 5-turn scale) ---
     private static final double POCKET_STEP = 0.05;
 
-    private int stepCount = 0; // Tracks manual/automatic step count (0 through 4)
+    // --- Launch Timing Configuration ---
+    public static double LAUNCH_STEP_INTERVAL = 0.4; // Time (seconds) between launch index steps
+
+    private int stepCount = 0; // Tracks manual/automatic step count (0 through 8)
     private boolean dpadUpWasPressed = false;
     private boolean dpadDownWasPressed = false;
     private boolean queueIsFull = false;
     private final ElapsedTime queueFullTimer = new ElapsedTime();
+    private final ElapsedTime launchStepTimer = new ElapsedTime();
     private boolean lastBallDetectedState = false;
 
     public TubeOfDespairSubsystem(RobotHdw robot, LauncherSubsystem launcherSubsystem, ColorSensorSubsystem colorSensorSubsystem) {
@@ -45,6 +49,7 @@ public class TubeOfDespairSubsystem {
         this.launcherSubsystem = launcherSubsystem;
         this.colorSensorSubsystem = colorSensorSubsystem;
         queueFullTimer.reset();
+        launchStepTimer.reset();
 
         // Initialize servo to home position (starting offset)
         if (robot.servoTubeWheel != null) {
@@ -53,18 +58,16 @@ public class TubeOfDespairSubsystem {
     }
 
     /**
-     * Calculates the target position for a given step (0 to 4) built on top of the starting offset.
+     * Calculates the target position for a given step (0 to 8) built on top of the starting offset.
+     * Steps 1-4: Intake loading (0.05, 0.10, 0.15, 0.20)
+     * Steps 5-8: Launch feeding (0.25, 0.30, 0.35, 0.40)
      *
-     * @param step Step index (0 to 4)
+     * @param step Step index (0 to 8)
      * @return Target servo position
      */
     public static double getStepPosition(int step) {
         if (step <= 0) return STARTING_OFFSET;
-        if (step == 1) return STARTING_OFFSET + POCKET_STEP;        // 0.05 (90°)
-        if (step == 2) return STARTING_OFFSET + (POCKET_STEP * 2); // 0.10 (180°)
-        if (step == 3) return STARTING_OFFSET + (POCKET_STEP * 3); // 0.15 (270°)
-        if (step == 4) return STARTING_OFFSET + (POCKET_STEP * 4); // 0.20 (360°)
-        return STARTING_OFFSET;
+        return STARTING_OFFSET + (POCKET_STEP * step);
     }
 
     /**
@@ -114,13 +117,14 @@ public class TubeOfDespairSubsystem {
 
     /**
      * Advances to the next step in sequence.
-     * Steps 1 through 4 move forward (0.05, 0.10, 0.15, 0.20).
-     * On the 5th call (stepCount > 4), it rewinds back to home (STARTING_OFFSET / 0.00) and resets count to 0.
+     * Steps 1 through 4: Intake indexing (0.05, 0.10, 0.15, 0.20).
+     * Steps 5 through 8: Launch indexing (0.25, 0.30, 0.35, 0.40).
+     * On the 9th call (stepCount > 8), it rewinds back to home (STARTING_OFFSET) and resets count to 0.
      */
     public void nextPocket() {
         stepCount++;
-        if (stepCount > 4) {
-            rewind(); // 5th press goes back to home (STARTING_OFFSET)
+        if (stepCount > 8) {
+            rewind(); // Rewind after 8th step
         } else {
             double targetPosition = getStepPosition(stepCount);
             if (robot.servoTubeWheel != null) {
@@ -131,6 +135,7 @@ public class TubeOfDespairSubsystem {
 
     /**
      * LOADING ROUTINE: Monitors sensors and intake, indexing to next pocket when a ball enters.
+     * Only indexes during intake for steps 1 through 4.
      */
     public void updateLoading() {
         int ballCount = getBallCount();
@@ -149,24 +154,41 @@ public class TubeOfDespairSubsystem {
             return;
         }
 
-        boolean isIntakeRunning = (robot.motorIntake.getPower() != 0);
+        boolean isIntakeRunning = (robot.motorIntake != null && robot.motorIntake.getPower() != 0);
 
         boolean currentBallAt1 = hasBallAt(1);
         boolean ballJustEntered = currentBallAt1 && !lastBallDetectedState;
         lastBallDetectedState = currentBallAt1;
 
-        // If intake is running and a ball enters, index to next pocket
+        // If intake is running and a ball enters, index to next pocket (up to 4 steps)
         if (isIntakeRunning && ballJustEntered && !isQueueFull() && stepCount < 4) {
             nextPocket();
         }
     }
 
     /**
-     * FIRING / UNLOADING ROUTINE: Steps through pockets to unload balls when launcher is up to speed.
+     * FIRING / UNLOADING ROUTINE: Steps through pockets (steps 5 through 8) at timed intervals
+     * to launch balls when the launcher is up to speed. Once step 8 completes its interval, it rewinds.
      */
     public void updateUnloading() {
-        if (launcherSubsystem.isRpmWithinTolerance() && !isQueueEmpty()) {
-            nextPocket();
+        if (launcherSubsystem.isRpmWithinTolerance()) {
+            if (launchStepTimer.seconds() >= LAUNCH_STEP_INTERVAL) {
+                launchStepTimer.reset();
+
+                // If we haven't started launching yet, start at step 5
+                if (stepCount < 4) {
+                    stepCount = 4;
+                }
+
+                if (stepCount < 8) {
+                    nextPocket(); // Advances through steps 5, 6, 7, 8
+                } else {
+                    rewind(); // Done firing all 4 balls, rewind back to home
+                }
+            }
+        } else {
+            // Keep timer primed so the first shot fires as soon as RPM is reached
+            launchStepTimer.reset();
         }
     }
 
@@ -174,7 +196,7 @@ public class TubeOfDespairSubsystem {
      * Main update loop called every cycle.
      */
     public void update() {
-        if (launcherSubsystem.isRpmWithinTolerance() && !isQueueEmpty()) {
+        if (launcherSubsystem.isRpmWithinTolerance() && (stepCount >= 4 || !isQueueEmpty())) {
             updateUnloading();
         } else {
             updateLoading();

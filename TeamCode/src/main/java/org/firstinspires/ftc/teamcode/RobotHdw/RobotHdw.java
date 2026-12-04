@@ -52,7 +52,7 @@ public class RobotHdw {
     public DcMotorEx motorFrontRight  = null;
     public DcMotorEx motorBackRight   = null;
     public DcMotor   motorIntake      = null;
-    public DcMotor   motorLauncher    = null;
+    public DcMotorEx motorLauncher    = null;
 
     // Servos and Continuous Rotation Servos (CRServos)
     public Servo   servoTubeWheel   = null;
@@ -87,8 +87,8 @@ public class RobotHdw {
         motorBackLeft   = hwMap.get(DcMotorEx.class, "motorBackLeft");
         motorFrontRight = hwMap.get(DcMotorEx.class, "motorFrontRight");
         motorBackRight  = hwMap.get(DcMotorEx.class, "motorBackRight");
-        motorIntake     = hwMap.get(DcMotor.class, "motorIntake");
-        motorLauncher   = hwMap.get(DcMotor.class, "motorLauncher");
+        motorIntake     = hwMap.get(DcMotorEx.class, "motorIntake");
+        motorLauncher   = hwMap.get(DcMotorEx.class, "motorLauncher");
 
         // --- Step 2: Set Motor Directions ---
         // Right side motors are typically reversed so positive power drives the robot forward
@@ -96,7 +96,7 @@ public class RobotHdw {
         motorBackLeft.setDirection(DcMotorSimple.Direction.FORWARD);
         motorFrontRight.setDirection(DcMotorSimple.Direction.REVERSE);
         motorBackRight.setDirection(DcMotorSimple.Direction.REVERSE);
-        motorLauncher.setDirection(DcMotorSimple.Direction.REVERSE);
+        motorLauncher.setDirection(DcMotorSimple.Direction.FORWARD);
         motorIntake.setDirection(DcMotorSimple.Direction.REVERSE);
 
         // --- Step 3: Stop All Motors Upon Initialization for Safety ---
@@ -114,7 +114,7 @@ public class RobotHdw {
         motorFrontRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         motorBackRight.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         motorIntake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        motorLauncher.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        motorLauncher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         // --- Step 5: Map Servos ---
         servoTubeWheel = hwMap.get(Servo.class, "servoTubeWheel");
@@ -126,8 +126,8 @@ public class RobotHdw {
         // --- Step 6: Initialize the Inertial Measurement Unit (IMU) ---
         imu = hwMap.get(IMU.class, "imu");
         IMU.Parameters parameters = new IMU.Parameters(new RevHubOrientationOnRobot(
-                RevHubOrientationOnRobot.LogoFacingDirection.UP,
-                RevHubOrientationOnRobot.UsbFacingDirection.LEFT));
+                RevHubOrientationOnRobot.LogoFacingDirection.FORWARD,
+                RevHubOrientationOnRobot.UsbFacingDirection.DOWN));
         imu.initialize(parameters);
         imu.resetYaw();
     }

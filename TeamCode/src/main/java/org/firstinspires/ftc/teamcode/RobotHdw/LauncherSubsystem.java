@@ -32,17 +32,21 @@ public class LauncherSubsystem {
     // --- Tuning Constants ---
     private static final double MIN_TARGET_AREA = 0.23; // Minimum visible target size
     private static final double MAX_TARGET_AREA = 2.5;  // Maximum visible target size
-    private static final double MIN_RPM = 2750;
-    private static final double MAX_RPM = 3500;
-    private static final double TELEOP_MAX_RPM = 3400;
+    private static final double MIN_RPM = 1750;
+    private static final double MAX_RPM = 2500;
+    private static final double TELEOP_MAX_RPM = 2500;
     private static final double RPM_TOLERANCE = 100;    // RPM speed window required before launching
     private static final double TICKS_PER_REVOLUTION = 28; // Encoder resolution for GoBilda / REV motors
 
-    // PIDF Coefficients for maintaining constant flywheel speed under load
-    public static double MOTOR_VELO_PID_P = 25;
-    public static double MOTOR_VELO_PID_I = 0;
-    public static double MOTOR_VELO_PID_D = 10;
-    public static double MOTOR_VELO_PID_F = 13;
+    // --- PIDF Coefficients for Velocity Control ---
+    // Feedforward (F): Provides baseline voltage for target speed (targetRPM / 6000)
+    // Proportional (P): Rapidly corrects speed drops when balls enter the flywheel
+    public static double VELO_P = 0.0003; // Corrects ~0.15 power per 500 RPM drop
+    public static double VELO_I = 0.0001; // Corrects steady-state offset
+    public static double VELO_D = 0.00002;
+    public static double VELO_F = 1.0 / 6000.0; // 1.0 power at 6000 RPM
+
+    private final PIDController pidController = new PIDController(VELO_P, VELO_I, VELO_D);
 
     private double targetRPM = 0;
     private boolean autoshootaim = false;
@@ -60,10 +64,9 @@ public class LauncherSubsystem {
 
         // Initialize shooter motor as a DcMotorEx to utilize advanced velocity PIDF control
         motorLauncher = hardwareMap.get(DcMotorEx.class, "motorLauncher");
-        motorLauncher.setDirection(DcMotor.Direction.REVERSE);
-        motorLauncher.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        motorLauncher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        motorLauncher.setVelocityPIDFCoefficients(MOTOR_VELO_PID_P, MOTOR_VELO_PID_I, MOTOR_VELO_PID_D, MOTOR_VELO_PID_F);
+        motorLauncher.setDirection(DcMotor.Direction.FORWARD);
+        motorLauncher.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        motorLauncher.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
     }
 
     /**
@@ -134,16 +137,37 @@ public class LauncherSubsystem {
     }
 
     /**
-     * Sets the target RPM using ticks per second converted from rotations per minute.
+     * Sets the target RPM and updates the closed-loop PIDF controller.
      */
     public void setRPM(double rpm) {
         this.targetRPM = rpm;
-        double ticksPerSecond = (rpm * TICKS_PER_REVOLUTION) / 60.0;
-        motorLauncher.setVelocity(ticksPerSecond);
+        pidController.setTarget(rpm);
+        updatePIDF();
+    }
+
+    /**
+     * Updates PIDF velocity calculation and sets motor power.
+     */
+    public void updatePIDF() {
+        if (targetRPM <= 0) {
+            motorLauncher.setPower(0);
+            pidController.reset();
+            return;
+        }
+
+        double currentRPM = getRPM();
+        // Feedforward sets the baseline power for target RPM (e.g., 3000 / 6000 = 0.50)
+        double feedforward = targetRPM * VELO_F;
+        // PID corrects for drag, battery sag, and speed drop when launching balls
+        double pidOutput = pidController.update(currentRPM);
+        double totalPower = Math.min(1.0, Math.max(0.0, feedforward + pidOutput));
+
+        // Negate power to match physical launch direction
+        motorLauncher.setPower(-totalPower);
     }
 
     public double getRPM() {
-        return (motorLauncher.getVelocity() * 60.0) / TICKS_PER_REVOLUTION;
+        return (Math.abs(motorLauncher.getVelocity()) * 60.0) / TICKS_PER_REVOLUTION;
     }
 
     public double getTargetRPM() {
