@@ -33,7 +33,7 @@ public class LauncherSubsystem {
     private static final double MIN_TARGET_AREA = 0.23; // Minimum visible target size
     private static final double MAX_TARGET_AREA = 2.5;  // Maximum visible target size
     private static final double MIN_RPM = 1750;
-    private static final double MAX_RPM = 2500;
+    private static final double MAX_RPM = 2000;
     private static final double TELEOP_MAX_RPM = 2500;
     private static final double RPM_TOLERANCE = 100;    // RPM speed window required before launching
     private static final double TICKS_PER_REVOLUTION = 28; // Encoder resolution for GoBilda / REV motors
