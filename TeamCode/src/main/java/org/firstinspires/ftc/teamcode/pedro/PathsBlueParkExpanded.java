@@ -11,7 +11,7 @@ public class PathsBlueParkExpanded {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(133, 72, 90);
+    public final Pose start = poseFactory.of(133, 72, 90);
     private final Pose parkOtherBLUE = poseFactory.of(133, 24, 270);
 
     public Path parkOtherBLUE() {

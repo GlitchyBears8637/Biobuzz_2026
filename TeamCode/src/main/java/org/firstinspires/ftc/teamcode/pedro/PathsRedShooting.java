@@ -9,7 +9,7 @@ public class PathsRedShooting {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(60, 9, 90);
+    public final Pose start = poseFactory.of(60, 9, 90);
     private final Pose moveForwardToShootRED = poseFactory.of(60, 24, 90);
     private final Pose moveTowardsGardenREDStart = poseFactory.of(60, 24, 90);
     private final Pose moveTowardsGardenRED = poseFactory.of(24, 9, 180);

@@ -11,7 +11,7 @@ public class PathsRedParkSimple {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(9, 118, 90);
+    public final Pose start = poseFactory.of(9, 118, 90);
     private final Pose moveFromParkSimpleRED = poseFactory.of(36, 118, 90);
     private final Pose moveBackSimpleRED = poseFactory.of(9, 118, 90);
 

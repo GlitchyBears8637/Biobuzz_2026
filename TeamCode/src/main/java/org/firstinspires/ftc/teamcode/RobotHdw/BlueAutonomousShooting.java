@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.RobotHdw;
 
 import com.pedropathing.follower.Follower;
 import com.pedropathing.paths.Path;
@@ -6,19 +6,13 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.RobotHdw.ColorSensorSubsystem;
-import org.firstinspires.ftc.teamcode.RobotHdw.IntakeSubsystem;
-import org.firstinspires.ftc.teamcode.RobotHdw.LauncherSubsystem;
-import org.firstinspires.ftc.teamcode.RobotHdw.RobotAimSubsystem;
-import org.firstinspires.ftc.teamcode.RobotHdw.RobotHdw;
-import org.firstinspires.ftc.teamcode.RobotHdw.TubeOfDespairSubsystem;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
-import org.firstinspires.ftc.teamcode.pedro.PathsRed;
+import org.firstinspires.ftc.teamcode.pedro.PathsBlueShooting;
 
 /**
  * RedAutonomous (Biobuzz Season Autonomous Program)
- * 
- * Executes the Red Alliance autonomous sequence driven by PathsRed:
+ *
+ * Executes the Red Alliance autonomous sequence driven by Pathsblue:
  * 1. Score preloaded game pieces at start.
  * 2. Move forward, turn toward garden.
  * 3. Drive into garden while running intake & tube wheel to collect game pieces.
@@ -26,8 +20,8 @@ import org.firstinspires.ftc.teamcode.pedro.PathsRed;
  * 5. Spin up launcher and score collected pieces.
  * 6. Follow curved path to park.
  */
-@Autonomous(name = "Red Alliance Autonomous", group = "Autonomous")
-public class RedAutonomous extends LinearOpMode {
+@Autonomous(name = "Blue Alliance Autonomous", group = "Autonomous")
+public class BlueAutonomousShooting extends LinearOpMode {
 
     // Robot hardware and subsystems
     RobotHdw robot = new RobotHdw();
@@ -37,7 +31,7 @@ public class RedAutonomous extends LinearOpMode {
     ColorSensorSubsystem colorSensorSubsystem;
     TubeOfDespairSubsystem tubeOfDespairSubsystem;
     IntakeSubsystem intakeSubsystem;
-    PathsRed pathsRed;
+    PathsBlueShooting pathsBlueS;
 
     @Override
     public void runOpMode() throws InterruptedException {
@@ -45,20 +39,18 @@ public class RedAutonomous extends LinearOpMode {
         // --- STEP 1: INITIALIZATION PHASE ---
         robot.init(hardwareMap);
         follower = Constants.create(hardwareMap);
-        pathsRed = new PathsRed();
+        pathsBlueS = new PathsBlueShooting();
 
-        robotAimSubsystem = new RobotAimSubsystem(robot, null);
         launcherSubsystem = new LauncherSubsystem(hardwareMap, null, robotAimSubsystem, follower);
-        colorSensorSubsystem = new ColorSensorSubsystem(robot);
         tubeOfDespairSubsystem = new TubeOfDespairSubsystem(robot, launcherSubsystem, colorSensorSubsystem);
         intakeSubsystem = new IntakeSubsystem(robot);
 
-        // Set starting robot pose from PathsRed
-        follower.setPose(pathsRed.start);
+        // Set starting robot pose from Pathsblue
+        follower.setPose(pathsBlueS.start);
 
         telemetry.addData("Status", "Red Autonomous Initialized. Ready for START.");
-        telemetry.addData("Start Pose", "X: %.1f, Y: %.1f, Heading: %.1f deg", 
-                pathsRed.start.x(), pathsRed.start.y(), Math.toDegrees(pathsRed.start.heading()));
+        telemetry.addData("Start Pose", "X: %.1f, Y: %.1f, Heading: %.1f deg",
+                pathsBlueS.start.x(), pathsBlueS.start.y(), Math.toDegrees(pathsBlueS.start.heading()));
         telemetry.update();
 
         waitForStart();
@@ -74,12 +66,12 @@ public class RedAutonomous extends LinearOpMode {
             // --- STEP 3: MOVE FORWARD AFTER SHOOT ---
             telemetry.addData("Auto Phase", "2/6: Moving Forward After Shoot");
             telemetry.update();
-            followPathBlocking(pathsRed.moveForwardAfterShoot());
+            followPathBlocking(pathsBlueS.moveForwardToShootBLUE());
 
             // --- STEP 4: TURN TOWARD GARDEN ---
             telemetry.addData("Auto Phase", "3/6: Turn Toward Garden");
             telemetry.update();
-            followPathBlocking(pathsRed.moveTurnTowardsGarden());
+            followPathBlocking(pathsBlueS.moveTowardsGardenBLUE());
 
             // --- STEP 5: INTAKE GARDEN BALLS ---
             telemetry.addData("Auto Phase", "4/6: Collecting Garden Balls");
@@ -88,19 +80,16 @@ public class RedAutonomous extends LinearOpMode {
             // Turn intake motor on
             intakeSubsystem.turnOn();
 
-            followPathBlocking(pathsRed.grabGardenBalls());
+            followPathBlocking(pathsBlueS.collectFromGardenBLUE());
 
             // --- STEP 6: RETURN TO SHOOTING POSITION ---
             telemetry.addData("Auto Phase", "5/6: Returning To Shoot");
             telemetry.update();
 
-            followPathBlocking(pathsRed.moveBackFromGarden());
-            followPathBlocking(pathsRed.moveFurtherFromGarden());
+            followPathBlocking(pathsBlueS.moveToSecondShootBLUE());
 
             // Stop intake once leaving collection zone
             intakeSubsystem.turnOff();
-
-            followPathBlocking(pathsRed.moveBackToShoot());
 
             // Score collected game pieces
             shootGamePieces(3000, 3.0);
@@ -108,7 +97,7 @@ public class RedAutonomous extends LinearOpMode {
             // --- STEP 7: PARK ---
             telemetry.addData("Auto Phase", "6/6: Parking");
             telemetry.update();
-            followPathBlocking(pathsRed.park());
+            followPathBlocking(pathsBlueS.parkAfterShootBLUE());
 
             telemetry.addData("Auto Phase", "Complete! Parked.");
             telemetry.update();

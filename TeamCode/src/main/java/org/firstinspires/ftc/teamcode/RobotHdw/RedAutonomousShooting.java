@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.RobotHdw;
 
 import com.pedropathing.follower.Follower;
 import com.pedropathing.paths.Path;
@@ -6,20 +6,13 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.RobotHdw.ColorSensorSubsystem;
-import org.firstinspires.ftc.teamcode.RobotHdw.IntakeSubsystem;
-import org.firstinspires.ftc.teamcode.RobotHdw.LauncherSubsystem;
-import org.firstinspires.ftc.teamcode.RobotHdw.RobotAimSubsystem;
-import org.firstinspires.ftc.teamcode.RobotHdw.RobotHdw;
-import org.firstinspires.ftc.teamcode.RobotHdw.TubeOfDespairSubsystem;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
-import org.firstinspires.ftc.teamcode.pedro.PathsRed;
-import org.firstinspires.ftc.teamcode.pedro.PathsBlue;
+import org.firstinspires.ftc.teamcode.pedro.PathsRedShooting;
 
 /**
  * RedAutonomous (Biobuzz Season Autonomous Program)
- *
- * Executes the Red Alliance autonomous sequence driven by Pathsblue:
+ * 
+ * Executes the Red Alliance autonomous sequence driven by PathsRed:
  * 1. Score preloaded game pieces at start.
  * 2. Move forward, turn toward garden.
  * 3. Drive into garden while running intake & tube wheel to collect game pieces.
@@ -27,8 +20,8 @@ import org.firstinspires.ftc.teamcode.pedro.PathsBlue;
  * 5. Spin up launcher and score collected pieces.
  * 6. Follow curved path to park.
  */
-@Autonomous(name = "Blue Alliance Autonomous", group = "Autonomous")
-public class BlueAutonomous extends LinearOpMode {
+@Autonomous(name = "Red Alliance Autonomous", group = "Autonomous")
+public class RedAutonomousShooting extends LinearOpMode {
 
     // Robot hardware and subsystems
     RobotHdw robot = new RobotHdw();
@@ -38,7 +31,7 @@ public class BlueAutonomous extends LinearOpMode {
     ColorSensorSubsystem colorSensorSubsystem;
     TubeOfDespairSubsystem tubeOfDespairSubsystem;
     IntakeSubsystem intakeSubsystem;
-    PathsBlue pathsblue;
+    PathsRedShooting pathsRedS;
 
     @Override
     public void runOpMode() throws InterruptedException {
@@ -46,7 +39,7 @@ public class BlueAutonomous extends LinearOpMode {
         // --- STEP 1: INITIALIZATION PHASE ---
         robot.init(hardwareMap);
         follower = Constants.create(hardwareMap);
-        pathsblue = new PathsBlue();
+        pathsRedS = new PathsRedShooting();
 
         robotAimSubsystem = new RobotAimSubsystem(robot, null);
         launcherSubsystem = new LauncherSubsystem(hardwareMap, null, robotAimSubsystem, follower);
@@ -54,33 +47,33 @@ public class BlueAutonomous extends LinearOpMode {
         tubeOfDespairSubsystem = new TubeOfDespairSubsystem(robot, launcherSubsystem, colorSensorSubsystem);
         intakeSubsystem = new IntakeSubsystem(robot);
 
-        // Set starting robot pose from Pathsblue
-        follower.setPose(pathsblue.start);
+        // Set starting robot pose from PathsRed
+        follower.setPose(pathsRedS.start);
 
         telemetry.addData("Status", "Red Autonomous Initialized. Ready for START.");
-        telemetry.addData("Start Pose", "X: %.1f, Y: %.1f, Heading: %.1f deg",
-                pathsblue.start.x(), pathsblue.start.y(), Math.toDegrees(pathsblue.start.heading()));
+        telemetry.addData("Start Pose", "X: %.1f, Y: %.1f, Heading: %.1f deg", 
+                pathsRedS.start.x(), pathsRedS.start.y(), Math.toDegrees(pathsRedS.start.heading()));
         telemetry.update();
 
         waitForStart();
 
         if (opModeIsActive()) {
 
-            // --- STEP 2: SHOOT PRELOAD ---
+            // --- STEP 2: MOVE FORWARD TO SHOOT ---
+            telemetry.addData("Auto Phase", "2/6: Moving Forward After Shoot");
+            telemetry.update();
+            followPathBlocking(pathsRedS.moveForwardToShootRED());
+
+            // --- STEP 3: SHOOT PRELOAD ---
             telemetry.addData("Auto Phase", "1/6: Shooting Preload");
             telemetry.update();
 
             shootGamePieces(3000, 2.5); // Spin up to 3000 RPM and launch
 
-            // --- STEP 3: MOVE FORWARD AFTER SHOOT ---
-            telemetry.addData("Auto Phase", "2/6: Moving Forward After Shoot");
-            telemetry.update();
-            followPathBlocking(pathsblue.moveForwardAfterShootBLUE());
-
             // --- STEP 4: TURN TOWARD GARDEN ---
             telemetry.addData("Auto Phase", "3/6: Turn Toward Garden");
             telemetry.update();
-            followPathBlocking(pathsblue.moveTurnTowardsGardenBLUE());
+            followPathBlocking(pathsRedS.moveTowardsGardenRED());
 
             // --- STEP 5: INTAKE GARDEN BALLS ---
             telemetry.addData("Auto Phase", "4/6: Collecting Garden Balls");
@@ -89,19 +82,16 @@ public class BlueAutonomous extends LinearOpMode {
             // Turn intake motor on
             intakeSubsystem.turnOn();
 
-            followPathBlocking(pathsblue.grabGardenBallsBLUE());
+            followPathBlocking(pathsRedS.collectFromGardenRED());
 
             // --- STEP 6: RETURN TO SHOOTING POSITION ---
             telemetry.addData("Auto Phase", "5/6: Returning To Shoot");
             telemetry.update();
 
-            followPathBlocking(pathsblue.moveBackFromGardenBLUE());
-            followPathBlocking(pathsblue.moveFurtherFromGardenBLUE());
-
             // Stop intake once leaving collection zone
             intakeSubsystem.turnOff();
 
-            followPathBlocking(pathsblue.moveBackToShootBLUE());
+            followPathBlocking(pathsRedS.moveToSecondShootRED());
 
             // Score collected game pieces
             shootGamePieces(3000, 3.0);
@@ -109,7 +99,7 @@ public class BlueAutonomous extends LinearOpMode {
             // --- STEP 7: PARK ---
             telemetry.addData("Auto Phase", "6/6: Parking");
             telemetry.update();
-            followPathBlocking(pathsblue.parkBLUE());
+            followPathBlocking(pathsRedS.parkAfterShootRED());
 
             telemetry.addData("Auto Phase", "Complete! Parked.");
             telemetry.update();
