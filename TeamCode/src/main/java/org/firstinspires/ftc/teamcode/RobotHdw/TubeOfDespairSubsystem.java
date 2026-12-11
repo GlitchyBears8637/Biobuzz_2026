@@ -36,12 +36,22 @@ public class TubeOfDespairSubsystem {
     // --- Launch Timing Configuration ---
     public static double LAUNCH_STEP_INTERVAL = 0.4; // Time (seconds) between launch index steps
 
+    // Hold duration threshold (seconds) on Dpad Down to trigger a full reset/rewind
+    public static double DPAD_DOWN_HOLD_THRESHOLD = 0.5;
+
+    // Time (seconds) the ball must sit in pocket 1 before auto-indexing if the player doesn't index
+    public static double AUTO_INDEX_DELAY = 0.4;
+
     private int stepCount = 0; // Tracks manual/automatic step count (0 through 8)
     private boolean dpadUpWasPressed = false;
     private boolean dpadDownWasPressed = false;
+    private boolean dpadDownHandledAsHold = false;
+    private final ElapsedTime dpadDownTimer = new ElapsedTime();
     private boolean queueIsFull = false;
     private final ElapsedTime queueFullTimer = new ElapsedTime();
     private final ElapsedTime launchStepTimer = new ElapsedTime();
+    private final ElapsedTime autoIndexTimer = new ElapsedTime();
+    private boolean ballWaitingAutoIndex = false;
     private boolean lastBallDetectedState = false;
 
     public TubeOfDespairSubsystem(RobotHdw robot, LauncherSubsystem launcherSubsystem, ColorSensorSubsystem colorSensorSubsystem) {
@@ -116,12 +126,28 @@ public class TubeOfDespairSubsystem {
     }
 
     /**
+     * Reverses the tube wheel by one pocket/slot (moves backward by 1 step).
+     * If already at home (step 0), it stays at home.
+     */
+    public void previousPocket() {
+        if (stepCount > 0) {
+            stepCount--;
+            if (robot.servoTubeWheel != null) {
+                robot.servoTubeWheel.setPosition(getStepPosition(stepCount));
+            }
+        } else {
+            rewind();
+        }
+    }
+
+    /**
      * Advances to the next step in sequence.
      * Steps 1 through 4: Intake indexing (0.05, 0.10, 0.15, 0.20).
      * Steps 5 through 8: Launch indexing (0.25, 0.30, 0.35, 0.40).
      * On the 9th call (stepCount > 8), it rewinds back to home (STARTING_OFFSET) and resets count to 0.
      */
     public void nextPocket() {
+        ballWaitingAutoIndex = false; // Player or auto manually indexed; reset wait state
         stepCount++;
         if (stepCount > 8) {
             rewind(); // Rewind after 8th step
@@ -134,8 +160,10 @@ public class TubeOfDespairSubsystem {
     }
 
     /**
-     * LOADING ROUTINE: Monitors sensors and intake, indexing to next pocket when a ball enters.
-     * Only indexes during intake for steps 1 through 4.
+     * LOADING ROUTINE: Monitors Sensor 1 (intake entry).
+     * If Sensor 1 sees a ball, it starts an auto-index timer.
+     * If the player does not manually index with Dpad Up within AUTO_INDEX_DELAY (0.4s),
+     * it automatically calls nextPocket() to advance the tube.
      */
     public void updateLoading() {
         int ballCount = getBallCount();
@@ -150,20 +178,31 @@ public class TubeOfDespairSubsystem {
             queueIsFull = false;
         }
 
-        if (queueIsFull) {
+        if (queueIsFull || stepCount >= 4) {
+            ballWaitingAutoIndex = false;
             return;
         }
 
         boolean isIntakeRunning = (robot.motorIntake != null && robot.motorIntake.getPower() != 0);
-
         boolean currentBallAt1 = hasBallAt(1);
-        boolean ballJustEntered = currentBallAt1 && !lastBallDetectedState;
-        lastBallDetectedState = currentBallAt1;
 
-        // If intake is running and a ball enters, index to next pocket (up to 4 steps)
-        if (isIntakeRunning && ballJustEntered && !isQueueFull() && stepCount < 4) {
-            nextPocket();
+        // When a ball first arrives at sensor 1
+        if (isIntakeRunning && currentBallAt1 && !lastBallDetectedState) {
+            ballWaitingAutoIndex = true;
+            autoIndexTimer.reset();
         }
+
+        // If the ball remains at sensor 1 and the player hasn't indexed yet
+        if (ballWaitingAutoIndex && currentBallAt1) {
+            if (autoIndexTimer.seconds() >= AUTO_INDEX_DELAY) {
+                nextPocket(); // Auto-index since player hasn't pressed Dpad Up
+                ballWaitingAutoIndex = false;
+            }
+        } else if (!currentBallAt1) {
+            ballWaitingAutoIndex = false;
+        }
+
+        lastBallDetectedState = currentBallAt1;
     }
 
     /**
@@ -204,19 +243,33 @@ public class TubeOfDespairSubsystem {
     }
 
     /**
-     * Overloaded update method taking Gamepad 2 input for manual pocket stepping (Dpad Up = Next Step, Dpad Down = Rewind).
+     * Overloaded update method taking Gamepad 2 input for manual pocket stepping.
+     * - Dpad Up (Tap): Steps forward (+1 pocket).
+     * - Dpad Down (Tap): Steps backward (-1 pocket) to clear jams.
+     * - Dpad Down (Hold > 0.5s): Full reset / rewind back to home (0.015).
      */
     public void update(Gamepad gamepad) {
         if (gamepad != null) {
-            // Dpad Up: Advances to next step (Steps 1-4 move forward, Step 5 rewinds)
+            // Dpad Up: Advances forward to next step (+1 pocket)
             if (gamepad.dpad_up && !dpadUpWasPressed) {
                 nextPocket();
             }
             dpadUpWasPressed = gamepad.dpad_up;
 
-            // Dpad Down: Explicit Manual Rewind back to home
-            if (gamepad.dpad_down && !dpadDownWasPressed) {
-                rewind();
+            // Dpad Down: Tap moves back 1 slot; Hold > 0.5s triggers full reset/rewind
+            if (gamepad.dpad_down) {
+                if (!dpadDownWasPressed) {
+                    dpadDownTimer.reset();
+                    dpadDownHandledAsHold = false;
+                } else if (!dpadDownHandledAsHold && dpadDownTimer.seconds() >= DPAD_DOWN_HOLD_THRESHOLD) {
+                    rewind(); // Held down > 0.5s -> Full reset
+                    dpadDownHandledAsHold = true;
+                }
+            } else if (dpadDownWasPressed) {
+                // Button was just released: if it was a quick tap, step backward 1 slot
+                if (!dpadDownHandledAsHold && dpadDownTimer.seconds() < DPAD_DOWN_HOLD_THRESHOLD) {
+                    previousPocket();
+                }
             }
             dpadDownWasPressed = gamepad.dpad_down;
         }
