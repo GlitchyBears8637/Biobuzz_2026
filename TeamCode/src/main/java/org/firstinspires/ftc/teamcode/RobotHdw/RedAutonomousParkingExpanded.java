@@ -37,12 +37,14 @@ public class RedAutonomousParkingExpanded extends LinearOpMode {
 
     @Override
     public void runOpMode() throws InterruptedException {
+        // STEP 1: Initialize hardware, Pedro Follower, and Paths
+        robot.init(hardwareMap);
+        follower = Constants.create(hardwareMap);
+        pathsRedRPE = new PathsRedParkExpanded();
 
-
-        // STEP 1: Set starting robot pose from PathsRed
         follower.setPose(pathsRedRPE.start);
 
-        telemetry.addData("Status", "Red Autonomous Initialized. Ready for START.");
+        telemetry.addData("Status", "Red Auto: Park Expanded Initialized. Ready for START.");
         telemetry.addData("Start Pose", "X: %.1f, Y: %.1f, Heading: %.1f deg",
                 pathsRedRPE.start.x(), pathsRedRPE.start.y(), Math.toDegrees(pathsRedRPE.start.heading()));
         telemetry.update();
@@ -51,16 +53,23 @@ public class RedAutonomousParkingExpanded extends LinearOpMode {
 
         if (opModeIsActive()) {
 
-            // --- STEP 2: MOVE FORWARD TO SHOOT ---
-            telemetry.addData("Auto Phase", "2/6: Moving Forward After Shoot");
+            // --- STEP 2: PARK OTHER ---
+            telemetry.addData("Auto Phase", "1/1: Parking Other");
             telemetry.update();
             followPathBlocking(pathsRedRPE.parkOtherRED());
 
+            telemetry.addData("Auto Phase", "Complete! Parked.");
+            telemetry.update();
         }
     }
+
     /**
      * Follows a Pedro Pathing path until completion while updating odometry.
      */
     private void followPathBlocking(Path path) {
+        follower.follow(path);
+        while (opModeIsActive() && !follower.atParametricEnd()) {
+            follower.update();
+        }
     }
 }

@@ -12,10 +12,10 @@ public class PathsBlueParkExpanded {
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
     public final Pose start = poseFactory.of(133, 72, 90);
-    private final Pose parkOtherBLUE = poseFactory.of(133, 24, 270);
+    private final Pose parkOtherBLUE = poseFactory.of(133, 24, 90);
 
     public Path parkOtherBLUE() {
-        return Paths.line(start, parkOtherBLUE).constant(parkOtherBLUE);
+        return Paths.line(start, parkOtherBLUE).constant(start);
     }
 }
 

@@ -31,23 +31,23 @@ public class Constants {
 
     // --- Mecanum Drivetrain Configuration ---
     public static MecanumConfig mecanumConfig = new MecanumConfig(c -> {
-        c.frontLeftName.set("motorFrontLeft");
-        c.frontRightName.set("motorFrontRight");
-        c.backLeftName.set("motorBackLeft");
-        c.backRightName.set("motorBackRight");
+        c.frontLeftName.set("motorBackLeft");
+        c.frontRightName.set("motorBackRight");
+        c.backLeftName.set("motorFrontLeft");
+        c.backRightName.set("motorFrontRight");
 
-        c.frontLeftDirection.set(DcMotorSimple.Direction.FORWARD);
-        c.backLeftDirection.set(DcMotorSimple.Direction.FORWARD);
-        c.frontRightDirection.set(DcMotorSimple.Direction.REVERSE);
-        c.backRightDirection.set(DcMotorSimple.Direction.REVERSE);
+        c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
+        c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
+        c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);
+        c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
         c.manualBrakeMode.set(true);
     });
 
     // --- Pinpoint Odometry Localizer Configuration ---
     public static PinpointConfig pinpointConfig = new PinpointConfig(c -> {
         c.name.set("pinpoint");
-        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
-        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
+        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
         c.xPodOffset.set(0.0);
         c.yPodOffset.set(0.0);
         c.offsetUnits.set(DistanceUnit.INCH);
@@ -57,12 +57,13 @@ public class Constants {
 
     // --- Foresight Path Following Algorithm Configuration ---
     public static ForesightConfig foresightConfig = new ForesightConfig(c -> {
-        Controller forward = Controller.proportional(0.05);
-        Controller strafe = Controller.proportional(0.05);
+        Controller forward = Controller.proportional(0.08);
+        Controller strafe = Controller.proportional(0.08);
 
         c.forwardTranslational.set(forward);
         c.strafeTranslational.set(strafe);
-        c.headingFeedback.set(Controller.proportional(0.5));
+        // Uses PD controller for heading: kP=1.2 to firmly hold orientation, kD=0.04 to damp and prevent overshoot
+        c.headingFeedback.set(Controller.pid(1.2, 0.0, 0.04));
 
         c.coast.set(Controller.proportionalFeedforward(0.0));
         c.brake.set(Controller.proportionalFeedforward(0.0));

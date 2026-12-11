@@ -43,9 +43,9 @@ public class DriveSubsystems {
 
         // Feed driver joystick values into Pedro Pathing's manual drive function with speed scaling
         follower.manual(
-                gamepad.left_stick_y * speedScale,    // Forward / Reverse
-                -gamepad.left_stick_x * speedScale,   // Strafe Left / Right (inverted)
-                gamepad.right_stick_x * speedScale    // Turn Left / Right
+                -gamepad.left_stick_y * speedScale,   // Forward / Reverse
+                -gamepad.left_stick_x * speedScale,   // Strafe Left / Right
+                -gamepad.right_stick_x * speedScale   // Turn Left / Right
         );
 
         // Update the follower's internal position and motor outputs

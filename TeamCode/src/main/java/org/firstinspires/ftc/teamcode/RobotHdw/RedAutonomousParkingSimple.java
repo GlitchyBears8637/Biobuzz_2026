@@ -36,12 +36,14 @@ public class RedAutonomousParkingSimple extends LinearOpMode {
 
     @Override
     public void runOpMode() throws InterruptedException {
+        // STEP 1: Initialize hardware, Pedro Follower, and Paths
+        robot.init(hardwareMap);
+        follower = Constants.create(hardwareMap);
+        pathsRedRPS = new PathsRedParkSimple();
 
-
-        // STEP 1: Set starting robot pose from PathsRed
         follower.setPose(pathsRedRPS.start);
 
-        telemetry.addData("Status", "Red Autonomous Initialized. Ready for START.");
+        telemetry.addData("Status", "Red Auto: Park Simple Initialized. Ready for START.");
         telemetry.addData("Start Pose", "X: %.1f, Y: %.1f, Heading: %.1f deg",
                 pathsRedRPS.start.x(), pathsRedRPS.start.y(), Math.toDegrees(pathsRedRPS.start.heading()));
         telemetry.update();
@@ -50,20 +52,28 @@ public class RedAutonomousParkingSimple extends LinearOpMode {
 
         if (opModeIsActive()) {
 
-            // --- STEP 2: MOVE FORWARD TO SHOOT ---
-            telemetry.addData("Auto Phase", "2/6: Moving Forward After Shoot");
+            // --- STEP 2: MOVE FROM PARK SIMPLE ---
+            telemetry.addData("Auto Phase", "1/2: Moving From Park Simple");
             telemetry.update();
             followPathBlocking(pathsRedRPS.moveFromParkSimpleRED());
 
-            // --- STEP 3: SHOOT PRELOAD ---
-            telemetry.addData("Auto Phase", "1/6: Shooting Preload");
+            // --- STEP 3: MOVE BACK SIMPLE ---
+            telemetry.addData("Auto Phase", "2/2: Moving Back Simple");
             telemetry.update();
             followPathBlocking(pathsRedRPS.moveBackSimpleRED());
+
+            telemetry.addData("Auto Phase", "Complete! Parked.");
+            telemetry.update();
         }
     }
+
     /**
      * Follows a Pedro Pathing path until completion while updating odometry.
      */
     private void followPathBlocking(Path path) {
+        follower.follow(path);
+        while (opModeIsActive() && !follower.atParametricEnd()) {
+            follower.update();
+        }
     }
 }

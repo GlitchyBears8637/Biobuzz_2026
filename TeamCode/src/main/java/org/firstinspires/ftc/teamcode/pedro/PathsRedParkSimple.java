@@ -11,15 +11,15 @@ public class PathsRedParkSimple {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    public final Pose start = poseFactory.of(9, 118, 90);
-    private final Pose moveFromParkSimpleRED = poseFactory.of(36, 118, 90);
-    private final Pose moveBackSimpleRED = poseFactory.of(9, 118, 90);
+    public final Pose start = poseFactory.of(11, 24, 0);
+    private final Pose moveOutAndAlignRED = poseFactory.of(36, 48, 0);
+    private final Pose parkInRedZone = poseFactory.of(14, 72, 0);
 
     public Path moveFromParkSimpleRED() {
-        return Paths.line(start, moveFromParkSimpleRED).constant(moveFromParkSimpleRED);
+        return Paths.line(start, moveOutAndAlignRED).constant(start);
     }
 
     public Path moveBackSimpleRED() {
-        return Paths.line(moveFromParkSimpleRED, moveBackSimpleRED).constant(moveBackSimpleRED);
+        return Paths.line(moveOutAndAlignRED, parkInRedZone).constant(start);
     }
 }

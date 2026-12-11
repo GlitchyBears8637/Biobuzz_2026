@@ -42,7 +42,9 @@ public class BlueAutonomousShooting extends LinearOpMode {
         follower = Constants.create(hardwareMap);
         pathsBlueS = new PathsBlueShooting();
 
+        robotAimSubsystem = new RobotAimSubsystem(robot, null);
         launcherSubsystem = new LauncherSubsystem(hardwareMap, null, robotAimSubsystem, follower);
+        colorSensorSubsystem = new ColorSensorSubsystem(robot);
         tubeOfDespairSubsystem = new TubeOfDespairSubsystem(robot, launcherSubsystem, colorSensorSubsystem);
         intakeSubsystem = new IntakeSubsystem(robot);
         cornerGuideSubsystem = new CornerGuideSubsystem(robot);
