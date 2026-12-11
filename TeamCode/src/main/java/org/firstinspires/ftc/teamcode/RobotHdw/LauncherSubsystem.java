@@ -29,12 +29,29 @@ public class LauncherSubsystem {
     private final RobotAimSubsystem robotAimSubsystem;
     private final Follower follower;
 
+    // --- Target Ball Speeds ---
+    public enum BallTargetSpeed {
+        YELLOW(2250.0, "YELLOW (Small - 2250 RPM)"),
+        BLUE_RED(3100.0, "BLUE / RED (Large - 3100 RPM)");
+
+        public final double rpm;
+        public final String label;
+
+        BallTargetSpeed(double rpm, String label) {
+            this.rpm = rpm;
+            this.label = label;
+        }
+    }
+
+    public static final double RPM_YELLOW = 2250.0;
+    public static final double RPM_BLUE_RED = 3100.0;
+
     // --- Tuning Constants ---
     private static final double MIN_TARGET_AREA = 0.23; // Minimum visible target size
     private static final double MAX_TARGET_AREA = 2.5;  // Maximum visible target size
     private static final double MIN_RPM = 1750;
-    private static final double MAX_RPM = 2000;
-    private static final double TELEOP_MAX_RPM = 2500;
+    private static final double MAX_RPM = 3100;
+    private static final double TELEOP_MAX_RPM = 3100;
     private static final double RPM_TOLERANCE = 100;    // RPM speed window required before launching
     private static final double TICKS_PER_REVOLUTION = 28; // Encoder resolution for GoBilda / REV motors
 
@@ -49,8 +66,9 @@ public class LauncherSubsystem {
     private final PIDController pidController = new PIDController(VELO_P, VELO_I, VELO_D);
 
     private double targetRPM = 0;
+    private BallTargetSpeed currentBallSpeed = BallTargetSpeed.YELLOW;
+    private boolean rightBumperWasPressed = false;
     private boolean autoshootaim = false;
-    private boolean leftBumperWasPressed = false;
     private boolean isTeleOp = false;
 
     public void setTeleOpMode(boolean teleOp) {
@@ -70,22 +88,48 @@ public class LauncherSubsystem {
     }
 
     /**
-     * Called every loop cycle to handle trigger controls (auto-aim/auto-shoot disabled temporarily).
+     * Called every loop cycle to handle controls and ball-speed toggles.
+     * Gamepad 2 Right Bumper: Toggles between YELLOW (2250 RPM) and BLUE/RED (3100 RPM).
+     * Gamepad 2 Right Trigger (> 0.1): Revs launcher to currently selected ball speed.
      */
     public void update(Gamepad gamepad, Telemetry telemetry) {
         // Auto-shoot and auto-aim disabled temporarily to prevent follower/pose null errors
         autoshootaim = false;
-        
-        telemetry.addData("Auto Aim & Shoot", "Disabled");
 
-        // Manual trigger control for shooter RPM
+        // Toggle ball target speed with Right Bumper
+        if (gamepad.right_bumper && !rightBumperWasPressed) {
+            toggleBallSpeed();
+        }
+        rightBumperWasPressed = gamepad.right_bumper;
+
+        // Manual trigger control: pulling Right Trigger revs to selected target speed
         if (gamepad.right_trigger > 0.1) {
-            double normalizedTrigger = (gamepad.right_trigger - 0.1) / 0.9;
-            double manualRPM = MIN_RPM + normalizedTrigger * (MAX_RPM - MIN_RPM);
-            setRPM(manualRPM);
+            setRPM(currentBallSpeed.rpm);
         } else {
             setRPM(0);
         }
+    }
+
+    /**
+     * Toggles between YELLOW (2250 RPM) and BLUE/RED (3100 RPM).
+     */
+    public void toggleBallSpeed() {
+        if (currentBallSpeed == BallTargetSpeed.YELLOW) {
+            currentBallSpeed = BallTargetSpeed.BLUE_RED;
+        } else {
+            currentBallSpeed = BallTargetSpeed.YELLOW;
+        }
+    }
+
+    /**
+     * Sets the active ball target speed preset (e.g. BallTargetSpeed.YELLOW or BallTargetSpeed.BLUE_RED).
+     */
+    public void setBallSpeed(BallTargetSpeed ballSpeed) {
+        this.currentBallSpeed = ballSpeed;
+    }
+
+    public BallTargetSpeed getBallSpeed() {
+        return currentBallSpeed;
     }
 
     public void setAutoShootAim(boolean autoAim) {

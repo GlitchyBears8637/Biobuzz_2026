@@ -99,8 +99,10 @@ public class GoBilda_Drive_Base extends LinearOpMode {
             // Telemetry
             // telemetry.addData("Alliance", alliance);
             // limelightSubsystem.addTelemetry(telemetry);
-            telemetry.addData("Launcher RPM", "%.0f", launcherSubsystem.getRPM());
-            telemetry.addData("Launcher Target RPM", "%.0f", launcherSubsystem.getTargetRPM());
+            telemetry.addData("Drive Speed", gamepad1.right_bumper ? "FULL SPEED (100%) [TURBO]" : "PRECISION (40%) [Hold RB for Turbo]");
+            telemetry.addData("Ball Mode", launcherSubsystem.getBallSpeed().label + " [RB to toggle]");
+            telemetry.addData("Launcher RPM", "%.0f / Target: %.0f", launcherSubsystem.getRPM(), launcherSubsystem.getTargetRPM());
+            telemetry.addData("Launcher At Speed?", launcherSubsystem.isRpmWithinTolerance() ? "YES" : "NO");
             telemetry.addData("Tube Ball Count", "%d / 4 (Full: %b)", tubeOfDespairSubsystem.getBallCount(), tubeOfDespairSubsystem.isQueueFull());
             telemetry.addData("Tube Servo Pos", "%.2f", robot.servoTubeWheel.getPosition());
             telemetry.addData("Corner Guides", cornerGuideSubsystem.isDeployed() ? "DEPLOYED" : "RETRACTED");

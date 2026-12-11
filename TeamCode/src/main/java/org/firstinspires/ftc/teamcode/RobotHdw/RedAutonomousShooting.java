@@ -70,7 +70,7 @@ public class RedAutonomousShooting extends LinearOpMode {
             telemetry.addData("Auto Phase", "1/6: Shooting Preload");
             telemetry.update();
 
-            shootGamePieces(3000, 2.5); // Spin up to 3000 RPM and launch
+            shootGamePieces(LauncherSubsystem.BallTargetSpeed.BLUE_RED, 2.5); // Preload is blue/red (3100 RPM)
 
             // --- STEP 4: TURN TOWARD GARDEN ---
             telemetry.addData("Auto Phase", "3/6: Turn Toward Garden");
@@ -97,8 +97,8 @@ public class RedAutonomousShooting extends LinearOpMode {
 
             followPathBlocking(pathsRedS.moveToSecondShootRED());
 
-            // Score collected game pieces
-            shootGamePieces(3000, 3.0);
+            // Score collected game pieces (from garden: Yellow or Red balls)
+            shootGamePieces(LauncherSubsystem.BallTargetSpeed.YELLOW, 3.0);
 
             // --- STEP 7: PARK ---
             telemetry.addData("Auto Phase", "6/6: Parking");
@@ -118,6 +118,13 @@ public class RedAutonomousShooting extends LinearOpMode {
         while (opModeIsActive() && !follower.atParametricEnd()) {
             follower.update();
         }
+    }
+
+    /**
+     * Overloaded helper allowing BallTargetSpeed enum (YELLOW = 2250, BLUE_RED = 3100).
+     */
+    private void shootGamePieces(LauncherSubsystem.BallTargetSpeed speed, double durationSeconds) {
+        shootGamePieces(speed.rpm, durationSeconds);
     }
 
     /**

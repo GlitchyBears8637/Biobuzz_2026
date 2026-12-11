@@ -21,6 +21,10 @@ public class DriveSubsystems {
 
     private final Follower follower;
 
+    // --- Speed Scaling Multipliers ---
+    public static double DEFAULT_SPEED = 0.40; // 40% speed for precision maneuvering
+    public static double TURBO_SPEED   = 1.00; // 100% full speed when holding Right Bumper
+
     /**
      * Constructor: Connects the drive subsystem to the Pedro Pathing Follower instance.
      */
@@ -30,15 +34,18 @@ public class DriveSubsystems {
 
     /**
      * Called every loop cycle in TeleOp to read gamepad joysticks and drive the robot.
+     * Holding Right Bumper (RB) engages 100% Turbo speed; otherwise limits to 40%.
      */
     public void loop(Gamepad gamepad) {
         if (follower == null || gamepad == null) return;
 
-        // Feed driver joystick values into Pedro Pathing's manual drive function
+        double speedScale = gamepad.right_bumper ? TURBO_SPEED : DEFAULT_SPEED;
+
+        // Feed driver joystick values into Pedro Pathing's manual drive function with speed scaling
         follower.manual(
-                gamepad.left_stick_y,    // Forward / Reverse
-                -gamepad.left_stick_x,   // Strafe Left / Right (inverted)
-                gamepad.right_stick_x    // Turn Left / Right
+                gamepad.left_stick_y * speedScale,    // Forward / Reverse
+                -gamepad.left_stick_x * speedScale,   // Strafe Left / Right (inverted)
+                gamepad.right_stick_x * speedScale    // Turn Left / Right
         );
 
         // Update the follower's internal position and motor outputs
