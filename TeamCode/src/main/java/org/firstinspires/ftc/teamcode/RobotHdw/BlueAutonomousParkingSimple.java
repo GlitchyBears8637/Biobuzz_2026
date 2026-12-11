@@ -8,19 +8,13 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.pedro.PathsBlueParkSimple;
-import org.firstinspires.ftc.teamcode.pedro.PathsRedParkSimple;
-import org.firstinspires.ftc.teamcode.pedro.PathsRedShooting;
 
 /**
- * RedAutonomous (Biobuzz Season Autonomous Program)
+ * BlueAutonomousParkingSimple
  *
- * Executes the Red Alliance autonomous sequence driven by PathsRed:
- * 1. Score preloaded game pieces at start.
- * 2. Move forward, turn toward garden.
- * 3. Drive into garden while running intake & tube wheel to collect game pieces.
- * 4. Move back from garden and return to shooting position.
- * 5. Spin up launcher and score collected pieces.
- * 6. Follow curved path to park.
+ * Executes the Blue Alliance park simple sequence:
+ * 1. Move out from start and align.
+ * 2. Park in Blue observation/parking zone.
  */
 @Autonomous(name = "Blue Auto: Park Simple", group = "Autonomous")
 public class BlueAutonomousParkingSimple extends LinearOpMode {
@@ -28,11 +22,6 @@ public class BlueAutonomousParkingSimple extends LinearOpMode {
     // Robot hardware and subsystems
     RobotHdw robot = new RobotHdw();
     Follower follower;
-    RobotAimSubsystem robotAimSubsystem;
-    LauncherSubsystem launcherSubsystem;
-    ColorSensorSubsystem colorSensorSubsystem;
-    TubeOfDespairSubsystem tubeOfDespairSubsystem;
-    IntakeSubsystem intakeSubsystem;
     PathsBlueParkSimple pathsBlueBPS;
 
     @Override
@@ -46,12 +35,15 @@ public class BlueAutonomousParkingSimple extends LinearOpMode {
             pathsBlueBPS = new PathsBlueParkSimple();
 
             follower.setPose(pathsBlueBPS.start);
-            RobotLogger.logPose("Start Pose", pathsBlueBPS.start.x(), pathsBlueBPS.start.y(), Math.toDegrees(pathsBlueBPS.start.heading()));
 
-            telemetry.addData("Status", "Blue Auto: Park Simple Initialized. Ready for START.");
-            telemetry.addData("Start Pose", "X: %.1f, Y: %.1f, Heading: %.1f deg",
-                    pathsBlueBPS.start.x(), pathsBlueBPS.start.y(), Math.toDegrees(pathsBlueBPS.start.heading()));
-            telemetry.update();
+            while (!isStarted() && !isStopRequested()) {
+                follower.setPose(pathsBlueBPS.start);
+                follower.update();
+                telemetry.addData("Status", "Blue Auto: Park Simple Initialized. Ready for START.");
+                telemetry.addData("Start Pose", "X: %.1f, Y: %.1f, Heading: %.1f deg",
+                        pathsBlueBPS.start.x(), pathsBlueBPS.start.y(), Math.toDegrees(pathsBlueBPS.start.heading()));
+                telemetry.update();
+            }
 
             waitForStart();
 
@@ -88,7 +80,7 @@ public class BlueAutonomousParkingSimple extends LinearOpMode {
     private void followPathBlocking(Path path) {
         follower.follow(path);
         ElapsedTime loopTimer = new ElapsedTime();
-        while (opModeIsActive() && !follower.atParametricEnd()) {
+        while (opModeIsActive() && follower.isBusy()) {
             follower.update();
 
             // Periodic telemetry/pose logging every 0.25 seconds

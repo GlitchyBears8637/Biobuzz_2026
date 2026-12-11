@@ -10,15 +10,16 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.pedro.PathsBlueShooting;
 
 /**
- * RedAutonomous (Biobuzz Season Autonomous Program)
+ * BlueAutonomousShooting (Biobuzz Season Autonomous Program)
  *
- * Executes the Red Alliance autonomous sequence driven by Pathsblue:
- * 1. Score preloaded game pieces at start.
- * 2. Move forward, turn toward garden.
- * 3. Drive into garden while running intake & tube wheel to collect game pieces.
- * 4. Move back from garden and return to shooting position.
- * 5. Spin up launcher and score collected pieces.
- * 6. Follow curved path to park.
+ * Executes the Blue Alliance autonomous sequence driven by PathsBlueShooting:
+ * 1. Score preloaded game pieces at start pose.
+ * 2. Move forward toward shooting position.
+ * 3. Deploy corner guides and turn toward garden collection area.
+ * 4. Drive into garden while running intake & corner guides to collect game pieces.
+ * 5. Retract guides, stop intake, and return to shooting position.
+ * 6. Spin up launcher and score collected pieces.
+ * 7. Park in observation/parking zone.
  */
 @Autonomous(name = "Blue Auto: Shooting", group = "Autonomous")
 public class BlueAutonomousShooting extends LinearOpMode {
@@ -49,13 +50,17 @@ public class BlueAutonomousShooting extends LinearOpMode {
         intakeSubsystem = new IntakeSubsystem(robot);
         cornerGuideSubsystem = new CornerGuideSubsystem(robot);
 
-        // Set starting robot pose from Pathsblue
+        // Lock starting pose during INIT loop
         follower.setPose(pathsBlueS.start);
 
-        telemetry.addData("Status", "Red Autonomous Initialized. Ready for START.");
-        telemetry.addData("Start Pose", "X: %.1f, Y: %.1f, Heading: %.1f deg",
-                pathsBlueS.start.x(), pathsBlueS.start.y(), Math.toDegrees(pathsBlueS.start.heading()));
-        telemetry.update();
+        while (!isStarted() && !isStopRequested()) {
+            follower.setPose(pathsBlueS.start);
+            follower.update();
+            telemetry.addData("Status", "Blue Auto: Shooting Initialized. Ready for START.");
+            telemetry.addData("Start Pose", "X: %.1f, Y: %.1f, Heading: %.1f deg",
+                    pathsBlueS.start.x(), pathsBlueS.start.y(), Math.toDegrees(pathsBlueS.start.heading()));
+            telemetry.update();
+        }
 
         waitForStart();
 
@@ -72,30 +77,31 @@ public class BlueAutonomousShooting extends LinearOpMode {
             telemetry.update();
             followPathBlocking(pathsBlueS.moveForwardToShootBLUE());
 
-            // --- STEP 4: TURN TOWARD GARDEN ---
-            telemetry.addData("Auto Phase", "3/6: Turn Toward Garden");
-            telemetry.update();
-            followPathBlocking(pathsBlueS.moveTowardsGardenBLUE());
-
-            // --- STEP 5: INTAKE GARDEN BALLS ---
-            telemetry.addData("Auto Phase", "4/6: Collecting Garden Balls");
+            // --- STEP 4: TURN TOWARD GARDEN & DEPLOY CORNER GUIDES ---
+            telemetry.addData("Auto Phase", "3/6: Turn Toward Garden & Deploy Guides");
             telemetry.update();
 
-            // Deploy corner guides and turn intake motor on
+            // Deploy corner guides and start intake before approaching garden corner
             cornerGuideSubsystem.deploy();
             intakeSubsystem.turnOn();
 
-            followPathBlocking(pathsBlueS.collectFromGardenBLUE());
+            followPathBlocking(pathsBlueS.moveTowardsGardenBLUE());
 
-            // --- STEP 6: RETURN TO SHOOTING POSITION ---
-            telemetry.addData("Auto Phase", "5/6: Returning To Shoot");
+            // --- STEP 5: INTAKE GARDEN BALLS IN CORNER ---
+            telemetry.addData("Auto Phase", "4/6: Collecting Garden Balls");
             telemetry.update();
 
-            followPathBlocking(pathsBlueS.moveToSecondShootBLUE());
+            followPathBlocking(pathsBlueS.collectFromGardenBLUE());
 
-            // Retract corner guides and stop intake once leaving collection zone
+            // --- STEP 6: RETRACT GUIDES & RETURN TO SHOOTING POSITION ---
+            telemetry.addData("Auto Phase", "5/6: Retracting Guides & Returning To Shoot");
+            telemetry.update();
+
+            // Retract corner guides and stop intake once leaving garden corner
             cornerGuideSubsystem.retract();
             intakeSubsystem.turnOff();
+
+            followPathBlocking(pathsBlueS.moveToSecondShootBLUE());
 
             // Score collected game pieces (from garden: Yellow or Blue balls)
             shootGamePieces(LauncherSubsystem.BallTargetSpeed.YELLOW, 3.0);
@@ -111,12 +117,13 @@ public class BlueAutonomousShooting extends LinearOpMode {
     }
 
     /**
-     * Follows a Pedro Pathing path until completion while updating odometry.
+     * Follows a Pedro Pathing path until completion while updating odometry and corner guide PWM safety timer.
      */
     private void followPathBlocking(Path path) {
         follower.follow(path);
-        while (opModeIsActive() && !follower.atParametricEnd()) {
+        while (opModeIsActive() && follower.isBusy()) {
             follower.update();
+            cornerGuideSubsystem.update();
         }
     }
 
@@ -137,6 +144,7 @@ public class BlueAutonomousShooting extends LinearOpMode {
         // Wait up to 1.5s for flywheel to reach target speed
         while (opModeIsActive() && timer.seconds() < 1.5 && !launcherSubsystem.isRpmWithinTolerance()) {
             follower.update();
+            cornerGuideSubsystem.update();
         }
 
         // Cycle through pockets to feed balls into launcher
@@ -150,6 +158,7 @@ public class BlueAutonomousShooting extends LinearOpMode {
                 step = currentStep;
             }
             follower.update();
+            cornerGuideSubsystem.update();
         }
 
         // Stop launcher and rewind tube

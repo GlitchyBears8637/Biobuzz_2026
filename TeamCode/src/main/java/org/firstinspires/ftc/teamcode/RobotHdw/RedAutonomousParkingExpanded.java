@@ -4,23 +4,15 @@ import com.pedropathing.follower.Follower;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
-import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.pedro.PathsRedParkExpanded;
-import org.firstinspires.ftc.teamcode.pedro.PathsRedParkSimple;
-import org.firstinspires.ftc.teamcode.pedro.PathsRedShooting;
 
 /**
- * RedAutonomous (Biobuzz Season Autonomous Program)
+ * RedAutonomousParkingExpanded
  *
- * Executes the Red Alliance autonomous sequence driven by PathsRed:
- * 1. Score preloaded game pieces at start.
- * 2. Move forward, turn toward garden.
- * 3. Drive into garden while running intake & tube wheel to collect game pieces.
- * 4. Move back from garden and return to shooting position.
- * 5. Spin up launcher and score collected pieces.
- * 6. Follow curved path to park.
+ * Executes the Red Alliance park expanded sequence:
+ * 1. Park in Red expanded parking zone.
  */
 @Autonomous(name = "Red Auto: Park Expanded", group = "Autonomous")
 public class RedAutonomousParkingExpanded extends LinearOpMode {
@@ -28,11 +20,6 @@ public class RedAutonomousParkingExpanded extends LinearOpMode {
     // Robot hardware and subsystems
     RobotHdw robot = new RobotHdw();
     Follower follower;
-    RobotAimSubsystem robotAimSubsystem;
-    LauncherSubsystem launcherSubsystem;
-    ColorSensorSubsystem colorSensorSubsystem;
-    TubeOfDespairSubsystem tubeOfDespairSubsystem;
-    IntakeSubsystem intakeSubsystem;
     PathsRedParkExpanded pathsRedRPE;
 
     @Override
@@ -44,10 +31,14 @@ public class RedAutonomousParkingExpanded extends LinearOpMode {
 
         follower.setPose(pathsRedRPE.start);
 
-        telemetry.addData("Status", "Red Auto: Park Expanded Initialized. Ready for START.");
-        telemetry.addData("Start Pose", "X: %.1f, Y: %.1f, Heading: %.1f deg",
-                pathsRedRPE.start.x(), pathsRedRPE.start.y(), Math.toDegrees(pathsRedRPE.start.heading()));
-        telemetry.update();
+        while (!isStarted() && !isStopRequested()) {
+            follower.setPose(pathsRedRPE.start);
+            follower.update();
+            telemetry.addData("Status", "Red Auto: Park Expanded Initialized. Ready for START.");
+            telemetry.addData("Start Pose", "X: %.1f, Y: %.1f, Heading: %.1f deg",
+                    pathsRedRPE.start.x(), pathsRedRPE.start.y(), Math.toDegrees(pathsRedRPE.start.heading()));
+            telemetry.update();
+        }
 
         waitForStart();
 
@@ -68,7 +59,7 @@ public class RedAutonomousParkingExpanded extends LinearOpMode {
      */
     private void followPathBlocking(Path path) {
         follower.follow(path);
-        while (opModeIsActive() && !follower.atParametricEnd()) {
+        while (opModeIsActive() && follower.isBusy()) {
             follower.update();
         }
     }

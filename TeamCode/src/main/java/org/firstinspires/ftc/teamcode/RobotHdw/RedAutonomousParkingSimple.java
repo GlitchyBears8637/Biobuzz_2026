@@ -4,22 +4,16 @@ import com.pedropathing.follower.Follower;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
-import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.pedro.PathsRedParkSimple;
-import org.firstinspires.ftc.teamcode.pedro.PathsRedShooting;
 
 /**
- * RedAutonomous (Biobuzz Season Autonomous Program)
+ * RedAutonomousParkingSimple
  *
- * Executes the Red Alliance autonomous sequence driven by PathsRed:
- * 1. Score preloaded game pieces at start.
- * 2. Move forward, turn toward garden.
- * 3. Drive into garden while running intake & tube wheel to collect game pieces.
- * 4. Move back from garden and return to shooting position.
- * 5. Spin up launcher and score collected pieces.
- * 6. Follow curved path to park.
+ * Executes the Red Alliance park simple sequence:
+ * 1. Move out from start and align.
+ * 2. Park in Red observation/parking zone.
  */
 @Autonomous(name = "Red Auto: Park Simple", group = "Autonomous")
 public class RedAutonomousParkingSimple extends LinearOpMode {
@@ -27,11 +21,6 @@ public class RedAutonomousParkingSimple extends LinearOpMode {
     // Robot hardware and subsystems
     RobotHdw robot = new RobotHdw();
     Follower follower;
-    RobotAimSubsystem robotAimSubsystem;
-    LauncherSubsystem launcherSubsystem;
-    ColorSensorSubsystem colorSensorSubsystem;
-    TubeOfDespairSubsystem tubeOfDespairSubsystem;
-    IntakeSubsystem intakeSubsystem;
     PathsRedParkSimple pathsRedRPS;
 
     @Override
@@ -43,10 +32,14 @@ public class RedAutonomousParkingSimple extends LinearOpMode {
 
         follower.setPose(pathsRedRPS.start);
 
-        telemetry.addData("Status", "Red Auto: Park Simple Initialized. Ready for START.");
-        telemetry.addData("Start Pose", "X: %.1f, Y: %.1f, Heading: %.1f deg",
-                pathsRedRPS.start.x(), pathsRedRPS.start.y(), Math.toDegrees(pathsRedRPS.start.heading()));
-        telemetry.update();
+        while (!isStarted() && !isStopRequested()) {
+            follower.setPose(pathsRedRPS.start);
+            follower.update();
+            telemetry.addData("Status", "Red Auto: Park Simple Initialized. Ready for START.");
+            telemetry.addData("Start Pose", "X: %.1f, Y: %.1f, Heading: %.1f deg",
+                    pathsRedRPS.start.x(), pathsRedRPS.start.y(), Math.toDegrees(pathsRedRPS.start.heading()));
+            telemetry.update();
+        }
 
         waitForStart();
 
@@ -72,7 +65,7 @@ public class RedAutonomousParkingSimple extends LinearOpMode {
      */
     private void followPathBlocking(Path path) {
         follower.follow(path);
-        while (opModeIsActive() && !follower.atParametricEnd()) {
+        while (opModeIsActive() && follower.isBusy()) {
             follower.update();
         }
     }
