@@ -5,6 +5,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.RobotHdw.ColorSensorSubsystem;
+import org.firstinspires.ftc.teamcode.RobotHdw.CornerGuideSubsystem;
 import org.firstinspires.ftc.teamcode.RobotHdw.DriveSubsystems;
 import org.firstinspires.ftc.teamcode.RobotHdw.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.RobotHdw.KonamiCodeManager;
@@ -53,6 +54,7 @@ public class GoBilda_Drive_Base extends LinearOpMode {
         ColorSensorSubsystem colorSensorSubsystem = new ColorSensorSubsystem(robot);
         TubeOfDespairSubsystem tubeOfDespairSubsystem = new TubeOfDespairSubsystem(robot, launcherSubsystem, colorSensorSubsystem);
         IntakeSubsystem intakeSubsystem = new IntakeSubsystem(robot);
+        CornerGuideSubsystem cornerGuideSubsystem = new CornerGuideSubsystem(robot);
         KonamiCodeManager konamiCodeManager = new KonamiCodeManager(hardwareMap, telemetry);
         DriveSubsystems driveSubsystem = new DriveSubsystems(follower);
 
@@ -89,6 +91,7 @@ public class GoBilda_Drive_Base extends LinearOpMode {
             colorSensorSubsystem.updateSensorReadings();
             tubeOfDespairSubsystem.update(gamepad2);
             intakeSubsystem.update(tubeOfDespairSubsystem.isQueueFull(), gamepad2);
+            cornerGuideSubsystem.update(gamepad2); // Toggle corner guides with Gamepad 2 [X]
 
             // Launcher controls
             launcherSubsystem.update(gamepad2, telemetry);
@@ -100,6 +103,7 @@ public class GoBilda_Drive_Base extends LinearOpMode {
             telemetry.addData("Launcher Target RPM", "%.0f", launcherSubsystem.getTargetRPM());
             telemetry.addData("Tube Ball Count", "%d / 4 (Full: %b)", tubeOfDespairSubsystem.getBallCount(), tubeOfDespairSubsystem.isQueueFull());
             telemetry.addData("Tube Servo Pos", "%.2f", robot.servoTubeWheel.getPosition());
+            telemetry.addData("Corner Guides", cornerGuideSubsystem.isDeployed() ? "DEPLOYED" : "RETRACTED");
             colorSensorSubsystem.addTelemetry(telemetry);
             telemetry.addData("Status", "RUN BOB RUN!");
             telemetry.update();

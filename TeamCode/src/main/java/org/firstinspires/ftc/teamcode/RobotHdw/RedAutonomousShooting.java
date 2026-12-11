@@ -20,7 +20,7 @@ import org.firstinspires.ftc.teamcode.pedro.PathsRedShooting;
  * 5. Spin up launcher and score collected pieces.
  * 6. Follow curved path to park.
  */
-@Autonomous(name = "Red Alliance Autonomous", group = "Autonomous")
+@Autonomous(name = "Red Auto: Shooting", group = "Autonomous")
 public class RedAutonomousShooting extends LinearOpMode {
 
     // Robot hardware and subsystems
@@ -31,6 +31,7 @@ public class RedAutonomousShooting extends LinearOpMode {
     ColorSensorSubsystem colorSensorSubsystem;
     TubeOfDespairSubsystem tubeOfDespairSubsystem;
     IntakeSubsystem intakeSubsystem;
+    CornerGuideSubsystem cornerGuideSubsystem;
     PathsRedShooting pathsRedS;
 
     @Override
@@ -46,6 +47,7 @@ public class RedAutonomousShooting extends LinearOpMode {
         colorSensorSubsystem = new ColorSensorSubsystem(robot);
         tubeOfDespairSubsystem = new TubeOfDespairSubsystem(robot, launcherSubsystem, colorSensorSubsystem);
         intakeSubsystem = new IntakeSubsystem(robot);
+        cornerGuideSubsystem = new CornerGuideSubsystem(robot);
 
         // Set starting robot pose from PathsRed
         follower.setPose(pathsRedS.start);
@@ -79,7 +81,8 @@ public class RedAutonomousShooting extends LinearOpMode {
             telemetry.addData("Auto Phase", "4/6: Collecting Garden Balls");
             telemetry.update();
 
-            // Turn intake motor on
+            // Deploy corner guides and turn intake motor on
+            cornerGuideSubsystem.deploy();
             intakeSubsystem.turnOn();
 
             followPathBlocking(pathsRedS.collectFromGardenRED());
@@ -88,7 +91,8 @@ public class RedAutonomousShooting extends LinearOpMode {
             telemetry.addData("Auto Phase", "5/6: Returning To Shoot");
             telemetry.update();
 
-            // Stop intake once leaving collection zone
+            // Retract corner guides and stop intake once leaving collection zone
+            cornerGuideSubsystem.retract();
             intakeSubsystem.turnOff();
 
             followPathBlocking(pathsRedS.moveToSecondShootRED());

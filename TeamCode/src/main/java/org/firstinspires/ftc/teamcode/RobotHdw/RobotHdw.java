@@ -56,6 +56,8 @@ public class RobotHdw {
 
     // Servos and Continuous Rotation Servos (CRServos)
     public Servo   servoTubeWheel   = null;
+    public Servo   servoLeftCorner  = null;
+    public Servo   servoRightCorner = null;
     // public Servo   lamp1            = null;
     // public Servo   lamp2            = null;
     // public Servo   lamp3            = null;
@@ -117,7 +119,13 @@ public class RobotHdw {
         motorLauncher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         // --- Step 5: Map Servos ---
-        servoTubeWheel = hwMap.get(Servo.class, "servoTubeWheel");
+        servoTubeWheel   = hwMap.get(Servo.class, "servoTubeWheel");
+        try {
+            servoLeftCorner  = hwMap.get(Servo.class, "servoLeftCorner");
+            servoRightCorner = hwMap.get(Servo.class, "servoRightCorner");
+        } catch (Exception e) {
+            // Safe fallback if not yet configured in Driver Station
+        }
         // lamp1          = hwMap.get(Servo.class, "lamp1");
         // lamp2          = hwMap.get(Servo.class, "lamp2");
         // lamp3          = hwMap.get(Servo.class, "lamp3");

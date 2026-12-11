@@ -23,7 +23,7 @@ import org.firstinspires.ftc.teamcode.pedro.PathsRedShooting;
  * 5. Spin up launcher and score collected pieces.
  * 6. Follow curved path to park.
  */
-@Autonomous(name = "Red Alliance Autonomous", group = "Autonomous")
+@Autonomous(name = "Blue Auto: Park Expanded", group = "Autonomous")
 public class BlueAutonomousParkingExpanded extends LinearOpMode {
 
     // Robot hardware and subsystems
