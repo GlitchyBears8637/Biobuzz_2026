@@ -28,7 +28,7 @@ public class TubeOfDespairSubsystem {
     private final ColorSensorSubsystem colorSensorSubsystem;
 
     // --- Configurable Starting Position Offset ---
-    public static double STARTING_OFFSET = 0.015; // Baseline offset for physical alignment
+    public static double STARTING_OFFSET = 0.039; // Baseline offset for physical alignment
 
     // --- 5-Turn Servo Pocket Step (90° = 0.05 on 5-turn scale) ---
     private static final double POCKET_STEP = 0.05;

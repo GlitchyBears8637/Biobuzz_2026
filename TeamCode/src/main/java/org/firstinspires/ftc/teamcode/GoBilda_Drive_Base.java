@@ -91,7 +91,7 @@ public class GoBilda_Drive_Base extends LinearOpMode {
             colorSensorSubsystem.updateSensorReadings();
             tubeOfDespairSubsystem.update(gamepad2);
             intakeSubsystem.update(tubeOfDespairSubsystem.isQueueFull(), gamepad2);
-            cornerGuideSubsystem.update(gamepad2); // Toggle corner guides with Gamepad 2 [X]
+            cornerGuideSubsystem.update(gamepad1); // Toggle corner guides with Gamepad 2 [X]
 
             // Launcher controls
             launcherSubsystem.update(gamepad2, telemetry);

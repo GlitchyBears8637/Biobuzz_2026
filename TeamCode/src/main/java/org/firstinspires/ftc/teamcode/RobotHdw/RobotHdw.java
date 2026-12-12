@@ -58,6 +58,7 @@ public class RobotHdw {
     public Servo   servoTubeWheel   = null;
     public Servo   servoLeftCorner  = null;
     public Servo   servoRightCorner = null;
+    public Servo   lampSpeed = null;
     // public Servo   lamp1            = null;
     // public Servo   lamp2            = null;
     // public Servo   lamp3            = null;
@@ -123,6 +124,7 @@ public class RobotHdw {
         try {
             servoLeftCorner  = hwMap.get(Servo.class, "servoLeftCorner");
             servoRightCorner = hwMap.get(Servo.class, "servoRightCorner");
+            lampSpeed = hwMap.get(Servo.class, "lampSpeed");
         } catch (Exception e) {
             // Safe fallback if not yet configured in Driver Station
         }
@@ -138,5 +140,7 @@ public class RobotHdw {
                 RevHubOrientationOnRobot.UsbFacingDirection.DOWN));
         imu.initialize(parameters);
         imu.resetYaw();
+
+
     }
 }

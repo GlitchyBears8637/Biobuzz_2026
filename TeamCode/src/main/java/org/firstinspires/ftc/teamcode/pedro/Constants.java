@@ -44,15 +44,21 @@ public class Constants {
     });
 
     // --- Pinpoint Odometry Localizer Configuration ---
-    public static PinpointConfig pinpointConfig = new PinpointConfig(c -> {
+    public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
         c.name.set("pinpoint");
+        c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+        c.xPodOffset.set(0.0);
+        c.yPodOffset.set(5.0);
         c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
         c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
-        c.xPodOffset.set(0.0);
-        c.yPodOffset.set(6.0);
+        c.globalDistanceUnit.set(DistanceUnit.INCH);
         c.offsetUnits.set(DistanceUnit.INCH);
-        c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        c.resetMode.set(PinpointLocalizer.ResetMode.RESET_AND_RECALIBRATE_IMU);
+        //c.xPodOffset.set(-2.632560729980469);
+        //c.yPodOffset.set(1.2048013942448172);
+        //c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+        //c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+        //c.globalDistanceUnit.set(DistanceUnit.INCH);
+        //c.offsetUnits.set(DistanceUnit.INCH);
     });
 
     // --- Foresight Path Following Algorithm Configuration ---
@@ -83,7 +89,7 @@ public class Constants {
      */
     public static Follower create(HardwareMap h) {
         Mecanum drivetrain = new Mecanum(h, mecanumConfig);
-        PinpointLocalizer localizer = new PinpointLocalizer(h, pinpointConfig);
+        PinpointLocalizer localizer = new PinpointLocalizer(h, localizerConfig);
         Foresight algorithm = new Foresight(foresightConfig);
 
         return new Follower(localizer, drivetrain, algorithm);

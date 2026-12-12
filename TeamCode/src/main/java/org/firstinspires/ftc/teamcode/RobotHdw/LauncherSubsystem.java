@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.Servo;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 /**
@@ -28,6 +29,11 @@ public class LauncherSubsystem {
     private final LimelightSubsystem limelight;
     private final RobotAimSubsystem robotAimSubsystem;
     private final Follower follower;
+    private Servo lampSpeed = null;
+
+    // --- Indicator Lamp Servo Positions (REV Blinkin: 0.388 = Yellow, 0.277 = Red) ---
+    public static final double LAMP_YELLOW = 0.388;
+    public static final double LAMP_RED    = 0.277;
 
     // --- Target Ball Speeds ---
     public enum BallTargetSpeed {
@@ -85,6 +91,13 @@ public class LauncherSubsystem {
         motorLauncher.setDirection(DcMotor.Direction.FORWARD);
         motorLauncher.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         motorLauncher.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+
+        // Fetch indicator lamp from hardwareMap
+        try {
+            lampSpeed = hardwareMap.get(Servo.class, "lampSpeed");
+        } catch (Exception ignored) {
+        }
+        updateLamp();
     }
 
     /**
@@ -119,6 +132,7 @@ public class LauncherSubsystem {
         } else {
             currentBallSpeed = BallTargetSpeed.YELLOW;
         }
+        updateLamp();
     }
 
     /**
@@ -126,6 +140,13 @@ public class LauncherSubsystem {
      */
     public void setBallSpeed(BallTargetSpeed ballSpeed) {
         this.currentBallSpeed = ballSpeed;
+        updateLamp();
+    }
+
+    private void updateLamp() {
+        if (lampSpeed != null) {
+            lampSpeed.setPosition(currentBallSpeed == BallTargetSpeed.YELLOW ? LAMP_YELLOW : LAMP_RED);
+        }
     }
 
     public BallTargetSpeed getBallSpeed() {
