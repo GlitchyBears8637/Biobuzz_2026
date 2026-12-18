@@ -70,7 +70,7 @@ public class RedAutonomousShooting extends LinearOpMode {
             telemetry.addData("Auto Phase", "1/6: Shooting Preload");
             telemetry.update();
 
-            shootGamePieces(LauncherSubsystem.BallTargetSpeed.BLUE_RED, 2.5); // Preload is blue/red (3100 RPM)
+            shootGamePieces(LauncherSubsystem.BallTargetSpeed.YELLOW, 2.5); // Yellow launch speed (2250 RPM)
 
             // --- STEP 3: MOVE FORWARD AFTER SHOOT ---
             telemetry.addData("Auto Phase", "2/6: Moving Forward After Shoot");

@@ -23,6 +23,6 @@ public class Tuning {
     public static Procedure foresightTuner() {
         return new ForesightTuner(
                 hardwareMap -> new PinpointLocalizer(hardwareMap, Constants.localizerConfig),
-                hardwareMap -> new Mecanum(hardwareMap, Constants.mecanumConfig));
+                hardwareMap -> new Mecanum(hardwareMap, Constants.drivetrainConfig));
     }
 }

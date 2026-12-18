@@ -12,9 +12,9 @@ public class PathsBlueShooting {
     public final Pose start = poseFactory.of(84, 133, 270);
     private final Pose moveForwardToShootBLUE = poseFactory.of(84, 118, 270);
     private final Pose moveTowardsGardenBLUEStart = poseFactory.of(84, 118, 270);
-    private final Pose moveTowardsGardenBLUE = poseFactory.of(120, 133, 360);
-    private final Pose collectFromGardenBLUE = poseFactory.of(133, 133, 360);
-    private final Pose moveToSecondShootBLUEStart = poseFactory.of(133, 133, 360);
+    private final Pose moveTowardsGardenBLUE = poseFactory.of(110, 127, 360);
+    private final Pose collectFromGardenBLUE = poseFactory.of(115, 127, 360);
+    private final Pose moveToSecondShootBLUEStart = poseFactory.of(115, 127, 360);
     private final Pose moveToSecondShootBLUE = poseFactory.of(84, 24, 90);
     private final Pose moveToSecondShootBLUEControl1 = poseFactory.of(101.6832, 0, 0);
     private final Pose parkAfterShootBLUEStart = poseFactory.of(84, 24, 90);

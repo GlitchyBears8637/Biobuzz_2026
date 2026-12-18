@@ -50,10 +50,10 @@ public class OdometryTestOpMode extends LinearOpMode {
             // Update Pedro Pathing localizer & follower
             follower.update();
 
-            // Allow slow manual driving with gamepad 1 left stick & right stick
+            // Allow slow manual driving with gamepad 1 left stick & right stick (matching DriveSubsystems)
             double forward = -gamepad1.left_stick_y * 0.35;
             double strafe  = -gamepad1.left_stick_x * 0.35;
-            double turn    = gamepad1.right_stick_x * 0.35;
+            double turn    = -gamepad1.right_stick_x * 0.35;
             follower.manual(forward, strafe, turn);
 
             // Press A to reset position to (0, 0, 0)
@@ -92,8 +92,8 @@ public class OdometryTestOpMode extends LinearOpMode {
 
             telemetry.addLine();
             telemetry.addLine("Verification Directions:");
-            telemetry.addLine("  1. Push FORWARD -> X should INCREASE (+)");
-            telemetry.addLine("  2. Push LEFT    -> Y should INCREASE (+)");
+            telemetry.addLine("  1. Push FORWARD -> Y should INCREASE (+)");
+            telemetry.addLine("  2. Push LEFT    -> X should INCREASE (+)");
             telemetry.addLine("  3. Rotate CCW   -> Heading should INCREASE (+)");
             telemetry.addLine("  Press [A] to re-zero pose at any time.");
             telemetry.update();
