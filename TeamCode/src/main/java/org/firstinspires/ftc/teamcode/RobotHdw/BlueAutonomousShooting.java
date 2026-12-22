@@ -39,6 +39,7 @@ public class BlueAutonomousShooting extends LinearOpMode {
     public void runOpMode() throws InterruptedException {
 
         // --- STEP 1: INITIALIZATION PHASE ---
+        RobotLogger.start("BlueAutoShooting");
         robot.init(hardwareMap);
         follower = Constants.create(hardwareMap);
         pathsBlueS = new PathsBlueShooting();
@@ -50,6 +51,9 @@ public class BlueAutonomousShooting extends LinearOpMode {
         intakeSubsystem = new IntakeSubsystem(robot);
         cornerGuideSubsystem = new CornerGuideSubsystem(robot);
 
+        // Initialize tube with 4 preloaded balls (sets starting position to step 4 ready for launch steps 5-8)
+        tubeOfDespairSubsystem.setPreloaded();
+
         // Lock starting pose during INIT loop
         follower.setPose(pathsBlueS.start);
 
@@ -57,6 +61,7 @@ public class BlueAutonomousShooting extends LinearOpMode {
             follower.setPose(pathsBlueS.start);
             follower.update();
             telemetry.addData("Status", "Blue Auto: Shooting Initialized. Ready for START.");
+            telemetry.addData("Preload", "4 Balls Loaded (Ready at Launch Index)");
             telemetry.addData("Start Pose", "X: %.1f, Y: %.1f, Heading: %.1f deg",
                     pathsBlueS.start.x(), pathsBlueS.start.y(), Math.toDegrees(pathsBlueS.start.heading()));
             telemetry.update();
@@ -138,31 +143,46 @@ public class BlueAutonomousShooting extends LinearOpMode {
      * Spins up the flywheel and indexes the tube pockets to launch game pieces.
      */
     private void shootGamePieces(double targetRpm, double durationSeconds) {
+        RobotLogger.log("SHOOT", "Starting shoot sequence. Target RPM: " + targetRpm);
         launcherSubsystem.setRPM(targetRpm);
         ElapsedTime timer = new ElapsedTime();
 
-        // Wait up to 1.5s for flywheel to reach target speed
-        while (opModeIsActive() && timer.seconds() < 1.5 && !launcherSubsystem.isRpmWithinTolerance()) {
+        // 1. Wait strictly until the flywheel reaches target speed (min 2150 RPM) or up to 3.5s
+        while (opModeIsActive() && timer.seconds() < 3.5 && launcherSubsystem.getRPM() < (targetRpm - 100)) {
             follower.update();
             cornerGuideSubsystem.update();
+            launcherSubsystem.updatePIDF();
         }
 
-        // Cycle through pockets to feed balls into launcher
-        ElapsedTime shootTimer = new ElapsedTime();
-        double stepInterval = durationSeconds / 4.0;
-        int step = 0;
-        while (opModeIsActive() && shootTimer.seconds() < durationSeconds) {
-            int currentStep = (int) (shootTimer.seconds() / stepInterval);
-            if (currentStep > step) {
-                tubeOfDespairSubsystem.nextPocket();
-                step = currentStep;
+        RobotLogger.log("SHOOT", "Flywheel primed. Current RPM: " + launcherSubsystem.getRPM() + " (atSpeed=" + launcherSubsystem.isRpmWithinTolerance() + ")");
+
+        // 2. Index each of the 4 pockets sequentially with 0.9s per pocket to allow the servo to fully turn
+        double perPocketDelay = 0.9;
+        for (int i = 0; i < 4 && opModeIsActive(); i++) {
+            // Recovery check: wait up to 0.5s for speed to recover between balls if RPM dipped below 2150
+            ElapsedTime recoveryTimer = new ElapsedTime();
+            while (opModeIsActive() && recoveryTimer.seconds() < 0.5 && launcherSubsystem.getRPM() < (targetRpm - 100)) {
+                follower.update();
+                cornerGuideSubsystem.update();
+                launcherSubsystem.updatePIDF();
             }
-            follower.update();
-            cornerGuideSubsystem.update();
+
+            tubeOfDespairSubsystem.nextPocket(); // Advances tube forward to launch position
+            RobotLogger.log("SHOOT", "Fired pocket index step " + (i + 1) + "/4");
+            ElapsedTime pocketTimer = new ElapsedTime();
+            while (opModeIsActive() && pocketTimer.seconds() < perPocketDelay) {
+                follower.update();
+                cornerGuideSubsystem.update();
+                launcherSubsystem.updatePIDF(); // Maintain closed-loop RPM under ball load
+            }
         }
 
-        // Stop launcher and rewind tube
+        // Brief settling delay so the 4th ball clears the flywheel before rewinding
+        sleep(500);
+
+        // 3. Keep launcher running at default speed, rewind tube
+        RobotLogger.log("SHOOT", "Finished shooting all 4 balls. Rewinding tube.");
         tubeOfDespairSubsystem.rewind();
-        launcherSubsystem.setRPM(0);
+        launcherSubsystem.setRPM(LauncherSubsystem.BallTargetSpeed.YELLOW.rpm);
     }
 }

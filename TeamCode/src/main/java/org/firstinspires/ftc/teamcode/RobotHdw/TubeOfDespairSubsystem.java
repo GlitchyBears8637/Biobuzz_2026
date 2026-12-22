@@ -28,7 +28,7 @@ public class TubeOfDespairSubsystem {
     private final ColorSensorSubsystem colorSensorSubsystem;
 
     // --- Configurable Starting Position Offset ---
-    public static double STARTING_OFFSET = 0.039; // Baseline offset for physical alignment
+    public static double STARTING_OFFSET = 0.0460; // Baseline offset for physical alignment
 
     // --- 5-Turn Servo Pocket Step (90° = 0.05 on 5-turn scale) ---
     private static final double POCKET_STEP = 0.05;
@@ -120,8 +120,21 @@ public class TubeOfDespairSubsystem {
      */
     public void rewind() {
         stepCount = 0;
+        ballWaitingAutoIndex = false;
         if (robot.servoTubeWheel != null) {
             robot.servoTubeWheel.setPosition(STARTING_OFFSET);
+        }
+    }
+
+    /**
+     * Initializes the subsystem state when 4 preloaded balls are already sitting in the pockets.
+     * Sets step count to 3 so that the 4th index shoots the first ball, followed by steps 5, 6, and 7.
+     */
+    public void setPreloaded() {
+        stepCount = 3;
+        ballWaitingAutoIndex = false;
+        if (robot.servoTubeWheel != null) {
+            robot.servoTubeWheel.setPosition(getStepPosition(3));
         }
     }
 
@@ -142,15 +155,18 @@ public class TubeOfDespairSubsystem {
 
     /**
      * Advances to the next step in sequence.
-     * Steps 1 through 4: Intake indexing (0.05, 0.10, 0.15, 0.20).
-     * Steps 5 through 8: Launch indexing (0.25, 0.30, 0.35, 0.40).
-     * On the 9th call (stepCount > 8), it rewinds back to home (STARTING_OFFSET) and resets count to 0.
+     * Steps 1 through 3: Intake indexing (preloading / intake pockets).
+     * Step 4: Shoots 1st ball.
+     * Step 5: Shoots 2nd ball.
+     * Step 6: Shoots 3rd ball.
+     * Step 7: Shoots 4th ball.
+     * On the 8th call (stepCount > 7), it rewinds back to home (STARTING_OFFSET) and resets count to 0.
      */
     public void nextPocket() {
         ballWaitingAutoIndex = false; // Player or auto manually indexed; reset wait state
         stepCount++;
-        if (stepCount > 8) {
-            rewind(); // Rewind after 8th step
+        if (stepCount > 7) {
+            rewind(); // Rewind after 4th shot (Step 7)
         } else {
             double targetPosition = getStepPosition(stepCount);
             if (robot.servoTubeWheel != null) {

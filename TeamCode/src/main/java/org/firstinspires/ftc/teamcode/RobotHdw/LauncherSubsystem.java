@@ -65,7 +65,7 @@ public class LauncherSubsystem {
     // Feedforward (F): Provides baseline voltage for target speed (targetRPM / 6000)
     // Proportional (P): Rapidly corrects speed drops when balls enter the flywheel
     public static double VELO_P = 0.0003; // Corrects ~0.15 power per 500 RPM drop
-    public static double VELO_I = 0.0001; // Corrects steady-state offset
+    public static double VELO_I = 0.0000; // Zeroed to prevent windup to max power
     public static double VELO_D = 0.00002;
     public static double VELO_F = 1.0 / 6000.0; // 1.0 power at 6000 RPM
 
@@ -98,12 +98,14 @@ public class LauncherSubsystem {
         } catch (Exception ignored) {
         }
         updateLamp();
+
+        // Keep motor off during INIT for safety; spins up upon START
+        motorLauncher.setPower(0);
     }
 
     /**
-     * Called every loop cycle to handle controls and ball-speed toggles.
+     * Called every loop cycle in TeleOp to handle ball-speed toggling and continuous speed regulation.
      * Gamepad 2 Right Bumper: Toggles between YELLOW (2250 RPM) and BLUE/RED (3100 RPM).
-     * Gamepad 2 Right Trigger (> 0.1): Revs launcher to currently selected ball speed.
      */
     public void update(Gamepad gamepad, Telemetry telemetry) {
         // Auto-shoot and auto-aim disabled temporarily to prevent follower/pose null errors
@@ -115,12 +117,8 @@ public class LauncherSubsystem {
         }
         rightBumperWasPressed = gamepad.right_bumper;
 
-        // Manual trigger control: pulling Right Trigger revs to selected target speed
-        if (gamepad.right_trigger > 0.1) {
-            setRPM(currentBallSpeed.rpm);
-        } else {
-            setRPM(0);
-        }
+        // Continuously runs at the selected target speed (YELLOW or BLUE_RED)
+        setRPM(currentBallSpeed.rpm);
     }
 
     /**
@@ -221,11 +219,13 @@ public class LauncherSubsystem {
         }
 
         double currentRPM = getRPM();
-        // Feedforward sets the baseline power for target RPM (e.g., 3000 / 6000 = 0.50)
+        // Feedforward baseline + active proportional speed regulation
+        // We use an asymmetric P gain: boost harder (+P) when below target to overcome ball drag
+        double error = targetRPM - currentRPM;
         double feedforward = targetRPM * VELO_F;
-        // PID corrects for drag, battery sag, and speed drop when launching balls
-        double pidOutput = pidController.update(currentRPM);
-        double totalPower = Math.min(1.0, Math.max(0.0, feedforward + pidOutput));
+        double pCorrection = (error > 0) ? error * 0.0006 : error * 0.0002;
+        double clampedCorrection = Math.max(-0.20, Math.min(0.35, pCorrection));
+        double totalPower = Math.min(1.0, Math.max(0.0, feedforward + clampedCorrection));
 
         // Negate power to match physical launch direction
         motorLauncher.setPower(-totalPower);

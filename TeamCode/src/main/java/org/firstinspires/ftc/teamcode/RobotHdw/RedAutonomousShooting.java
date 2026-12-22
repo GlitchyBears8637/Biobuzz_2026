@@ -50,6 +50,9 @@ public class RedAutonomousShooting extends LinearOpMode {
         intakeSubsystem = new IntakeSubsystem(robot);
         cornerGuideSubsystem = new CornerGuideSubsystem(robot);
 
+        // Initialize tube with 4 preloaded balls (sets starting position to step 4 ready for launch steps 5-8)
+        tubeOfDespairSubsystem.setPreloaded();
+
         // Lock starting pose during INIT loop
         follower.setPose(pathsRedS.start);
 
@@ -57,6 +60,7 @@ public class RedAutonomousShooting extends LinearOpMode {
             follower.setPose(pathsRedS.start);
             follower.update();
             telemetry.addData("Status", "Red Auto: Shooting Initialized. Ready for START.");
+            telemetry.addData("Preload", "4 Balls Loaded (Ready at Launch Index)");
             telemetry.addData("Start Pose", "X: %.1f, Y: %.1f, Heading: %.1f deg",
                     pathsRedS.start.x(), pathsRedS.start.y(), Math.toDegrees(pathsRedS.start.heading()));
             telemetry.update();
@@ -138,31 +142,44 @@ public class RedAutonomousShooting extends LinearOpMode {
      * Spins up the flywheel and indexes the tube pockets to launch game pieces.
      */
     private void shootGamePieces(double targetRpm, double durationSeconds) {
+        RobotLogger.log("SHOOT", "Starting shoot sequence. Target RPM: " + targetRpm);
         launcherSubsystem.setRPM(targetRpm);
         ElapsedTime timer = new ElapsedTime();
 
-        // Wait up to 1.5s for flywheel to reach target speed
-        while (opModeIsActive() && timer.seconds() < 1.5 && !launcherSubsystem.isRpmWithinTolerance()) {
+        // 1. Wait strictly until the flywheel reaches target speed (min 2150 RPM) or up to 3.5s
+        while (opModeIsActive() && timer.seconds() < 3.5 && launcherSubsystem.getRPM() < (targetRpm - 100)) {
             follower.update();
             cornerGuideSubsystem.update();
+            launcherSubsystem.updatePIDF();
         }
 
-        // Cycle through pockets to feed balls into launcher
-        ElapsedTime shootTimer = new ElapsedTime();
-        double stepInterval = durationSeconds / 4.0;
-        int step = 0;
-        while (opModeIsActive() && shootTimer.seconds() < durationSeconds) {
-            int currentStep = (int) (shootTimer.seconds() / stepInterval);
-            if (currentStep > step) {
-                tubeOfDespairSubsystem.nextPocket();
-                step = currentStep;
+        RobotLogger.log("SHOOT", "Flywheel primed. Current RPM: " + launcherSubsystem.getRPM() + " (atSpeed=" + launcherSubsystem.isRpmWithinTolerance() + ")");
+
+        // 2. Index each of the 4 pockets sequentially with 0.9s per pocket to allow the servo to fully turn
+        double perPocketDelay = 0.9;
+        for (int i = 0; i < 4 && opModeIsActive(); i++) {
+            // Recovery check: wait up to 0.5s for speed to recover between balls if RPM dipped below 2150
+            ElapsedTime recoveryTimer = new ElapsedTime();
+            while (opModeIsActive() && recoveryTimer.seconds() < 0.5 && launcherSubsystem.getRPM() < (targetRpm - 100)) {
+                follower.update();
+                cornerGuideSubsystem.update();
+                launcherSubsystem.updatePIDF();
             }
-            follower.update();
-            cornerGuideSubsystem.update();
+
+            tubeOfDespairSubsystem.nextPocket(); // Advances tube forward to launch position
+            ElapsedTime pocketTimer = new ElapsedTime();
+            while (opModeIsActive() && pocketTimer.seconds() < perPocketDelay) {
+                follower.update();
+                cornerGuideSubsystem.update();
+                launcherSubsystem.updatePIDF(); // Maintain closed-loop RPM under ball load
+            }
         }
 
-        // Stop launcher and rewind tube
+        // Brief settling delay so the 4th ball clears the flywheel before rewinding
+        sleep(500);
+
+        // 3. Keep launcher running at default speed, rewind tube
         tubeOfDespairSubsystem.rewind();
-        launcherSubsystem.setRPM(0);
+        launcherSubsystem.setRPM(LauncherSubsystem.BallTargetSpeed.YELLOW.rpm);
     }
 }

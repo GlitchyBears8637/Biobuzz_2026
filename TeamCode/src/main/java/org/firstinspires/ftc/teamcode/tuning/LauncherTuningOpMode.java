@@ -47,9 +47,9 @@ public class LauncherTuningOpMode extends LinearOpMode {
 
     private final PIDController pidController = new PIDController(VELO_P, VELO_I, VELO_D);
 
-    private double targetRPM = 2800.0;
+    private double targetRPM = 2250.0; // Default to Yellow ball target speed
     private boolean motorRunning = false;
-    private int tubeStepCount = 0;
+    private int tubeStepCount = 3; // Starts fully preloaded at Step 3 (0.196) so RT launches Step 4
     private boolean intakeRunning = false;
 
     // Edge detection flags for button / trigger presses
@@ -93,7 +93,7 @@ public class LauncherTuningOpMode extends LinearOpMode {
         Servo servoTubeWheel = null;
         try {
             servoTubeWheel = hardwareMap.get(Servo.class, "servoTubeWheel");
-            servoTubeWheel.setPosition(TubeOfDespairSubsystem.STARTING_OFFSET);
+            servoTubeWheel.setPosition(TubeOfDespairSubsystem.getStepPosition(3)); // Primed fully preloaded at Step 3
         } catch (Exception e) {
             telemetry.addData("Warning", "servoTubeWheel not found in config");
         }
@@ -150,8 +150,8 @@ public class LauncherTuningOpMode extends LinearOpMode {
 
             if (rightTriggerPressed && !rightTriggerWasPressed) {
                 tubeStepCount++;
-                if (tubeStepCount > 8) {
-                    tubeStepCount = 0; // Rewind after 8th step
+                if (tubeStepCount > 7) {
+                    tubeStepCount = 3; // Rewind back to fully preloaded state (Step 3)
                 }
                 if (servoTubeWheel != null) {
                     servoTubeWheel.setPosition(getStepPosition(tubeStepCount));
@@ -159,9 +159,9 @@ public class LauncherTuningOpMode extends LinearOpMode {
             }
 
             if (leftTriggerPressed && !leftTriggerWasPressed) {
-                tubeStepCount = 0;
+                tubeStepCount = 3; // Reset to fully preloaded state
                 if (servoTubeWheel != null) {
-                    servoTubeWheel.setPosition(TubeOfDespairSubsystem.STARTING_OFFSET);
+                    servoTubeWheel.setPosition(TubeOfDespairSubsystem.getStepPosition(3));
                 }
             }
 
