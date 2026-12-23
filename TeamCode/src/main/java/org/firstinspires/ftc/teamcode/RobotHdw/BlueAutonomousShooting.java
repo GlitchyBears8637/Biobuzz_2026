@@ -106,8 +106,8 @@ public class BlueAutonomousShooting extends LinearOpMode {
             cornerGuideSubsystem.retract();
             intakeSubsystem.turnOff();
 
-            followPathBlocking(pathsBlueS.moveToSecondShootBLUE());
-
+            followPathBlocking(pathsBlueS.moveTowardsSecondShootBLUE());
+            followPathBlocking(pathsBlueS.goToShootTwoBLUE());
             // Score collected game pieces (from garden: Yellow or Blue balls)
             shootGamePieces(LauncherSubsystem.BallTargetSpeed.YELLOW, 3.0);
 
