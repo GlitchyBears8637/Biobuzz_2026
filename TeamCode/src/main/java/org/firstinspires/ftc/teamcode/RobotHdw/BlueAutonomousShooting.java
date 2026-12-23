@@ -96,6 +96,7 @@ public class BlueAutonomousShooting extends LinearOpMode {
             telemetry.addData("Auto Phase", "4/6: Collecting Garden Balls");
             telemetry.update();
 
+            followPathBlocking(pathsBlueS.moveToFixGardenBLUE());
             followPathBlocking(pathsBlueS.collectFromGardenBLUE());
 
             // --- STEP 6: RETRACT GUIDES & RETURN TO SHOOTING POSITION ---
